@@ -60,6 +60,7 @@ jobs:
         with:
           context: ./api
           push: true
+          labels: org.opencontainers.image.version=${{ steps.ver.outputs.version }}
           tags: |
             registry.henriquesf.me/tennis/tennis-api:${{ steps.ver.outputs.version }}
             registry.henriquesf.me/tennis/tennis-api:latest
@@ -71,6 +72,7 @@ jobs:
           push: true
           build-args: |
             VITE_API_URL=${{ secrets.VITE_API_URL }}
+          labels: org.opencontainers.image.version=${{ steps.ver.outputs.version }}
           tags: |
             registry.henriquesf.me/tennis/tennis-frontend:${{ steps.ver.outputs.version }}
             registry.henriquesf.me/tennis/tennis-frontend:latest
