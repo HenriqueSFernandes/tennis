@@ -35,12 +35,13 @@ jobs:
         id: ver
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          BUMP: ${{ inputs.bump }}
         run: |
           set -euo pipefail
           latest=$(git ls-remote --tags --refs origin "v*" | sed "s|.*refs/tags/||" | sort -V | tail -1 || true)
           latest="${latest:-v0.0.0}"
           IFS=. read -r major minor patch <<<"${latest#v}"
-          case "${{ inputs.bump }}" in
+          case "${BUMP}" in
             major) major=$((major + 1)); minor=0; patch=0 ;;
             minor) minor=$((minor + 1)); patch=0 ;;
             patch) patch=$((patch + 1)) ;;
@@ -89,12 +90,13 @@ jobs:
       - name: Report guard check
         env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          REPO: ${{ github.repository }}
         run: |
           set -euo pipefail
           next="${{ steps.ver.outputs.next }}"
           latest="${{ steps.ver.outputs.latest }}"
           sha="${{ steps.pr.outputs.sha }}"
-          gh api --method POST "repos/${{ github.repository }}/check-runs" \
+          gh api --method POST "repos/${REPO}/check-runs" \
             -f "head_sha=${sha}" \
             -f "name=guard" \
             -f "status=completed" \

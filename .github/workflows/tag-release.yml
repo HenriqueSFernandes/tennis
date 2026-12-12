@@ -7,9 +7,6 @@ on:
     branches:
       - main
 
-permissions:
-  contents: write
-
 concurrency:
   group: tag-release-${{ github.event.pull_request.number }}
   cancel-in-progress: false
@@ -23,6 +20,8 @@ jobs:
       github.event.pull_request.head.ref == 'dev' &&
       startsWith(github.event.pull_request.title, 'release:')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the tag
     outputs:
       version: ${{ steps.tag.outputs.version }}
     steps:
@@ -59,6 +58,10 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.tag.outputs.version }}
+    secrets:
+      REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+      REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+      VITE_API_URL: ${{ secrets.VITE_API_URL }}
     permissions:
       contents: read
 
@@ -68,7 +71,7 @@ jobs:
     needs: [tag, release]
     runs-on: ubuntu-latest
     permissions:
-      contents: write
+      contents: write # create the release
     steps:
       - name: Create GitHub Release
         env:
