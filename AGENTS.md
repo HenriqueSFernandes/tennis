@@ -32,7 +32,7 @@ tsc --noEmit
 ### Docker / Infrastructure
 
 ```bash
-make build    # Build both Docker images (tagged with git SHA + latest)
+make build    # Build both Docker images (tagged with the version tag + latest)
 make push     # Push images to registry.henriquesf.me
 make release  # build + push
 ```

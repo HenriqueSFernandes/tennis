@@ -16,6 +16,12 @@ RUN npm run build
 # ── Runtime stage ─────────────────────────────────────────────────────────────
 FROM nginx:alpine AS runtime
 
+# OCI labels: Harbor's UI shows title/vendor from these
+LABEL org.opencontainers.image.title="tennis-frontend" \
+      org.opencontainers.image.description="rio-tinto: self-hosted riotinto.pt tennis court booking assistant — web frontend" \
+      org.opencontainers.image.vendor="HenriqueSFernandes" \
+      org.opencontainers.image.source="https://github.com/HenriqueSFernandes/tennis"
+
 COPY --from=builder /app/dist /usr/share/nginx/html
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 
