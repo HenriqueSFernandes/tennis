@@ -1,0 +1,47 @@
+name: guard
+
+# Required status check on main: every PR to main must be a same-repo PR
+# from the dev branch titled "release: vX.Y.Z", with a version that is
+# free and greater than the latest existing tag. Failing this job blocks
+# the merge, so main only ever accepts versioned releases cut from dev.
+on:
+  pull_request:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  guard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Validate release PR
+        env:
+          PR_TITLE: ${{ github.event.pull_request.title }}
+          PR_HEAD: ${{ github.event.pull_request.head.ref }}
+          PR_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          fail() { echo "::error::$*"; exit 1; }
+
+          [ "${PR_REPO}" = "${REPO}" ] || fail "PRs to main must come from this repository, not forks (got '${PR_REPO}')."
+          [ "${PR_HEAD}" = "dev" ] || fail "PRs to main must come from the dev branch (got '${PR_HEAD}')."
+
+          version=$(sed -n "s/^release:[[:space:]]*//p" <<<"${PR_TITLE}")
+          [ -n "${version}" ] || fail "PR title must be 'release: vX.Y.Z' (got '${PR_TITLE}')."
+          [[ "${version}" =~ ^v([0-9]+)\.([0-9]+)\.([0-9]+)$ ]] || fail "Invalid version '${version}' — expected vX.Y.Z."
+
+          url="https://github.com/${REPO}.git"
+          if exists=$(git ls-remote --tags --refs "${url}" "refs/tags/${version}"); then
+            [ -z "${exists}" ] || fail "Tag ${version} already exists — released already?"
+          fi
+
+          latest=$(git ls-remote --tags --refs "${url}" "v*" | sed "s|.*refs/tags/||" | sort -V | tail -1 || true)
+          if [ -n "${latest}" ]; then
+            top=$(printf "%s\n%s\n" "${latest}" "${version}" | sort -V | tail -1)
+            [ "${top}" = "${version}" ] || fail "Version ${version} must be greater than the latest tag ${latest}."
+          fi
+
+          echo "OK: release ${version} (latest: ${latest:-none})."

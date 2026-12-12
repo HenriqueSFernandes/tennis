@@ -2,9 +2,11 @@ name: Lint & Format Check
 
 on:
   pull_request:
-  push:
     branches:
       - main
+  push:
+    branches:
+      - dev
 
 jobs:
   check-api:

@@ -1,0 +1,36 @@
+name: sync dev
+
+# After every merge to main (a release), fast-forward dev to main so the
+# branches line up again. If dev moved while the release PR was open, the
+# non-fast-forward push is rejected and the job fails loudly instead of
+# discarding commits.
+on:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-dev
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Fast-forward dev to main
+        run: |
+          set -euo pipefail
+          if git push origin HEAD:refs/heads/dev; then
+            echo "dev fast-forwarded to $(git rev-parse --short HEAD)."
+          else
+            echo "::error::dev has diverged from main (commits were pushed to dev while the release PR was open). Merge main into dev locally and push; dev must not lose commits."
+            exit 1
+          fi
