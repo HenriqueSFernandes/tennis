@@ -1,5 +1,4 @@
-import { BallMark } from "./ui/BallMark";
-import { ClockIcon, PlusIcon, StarIcon } from "./ui";
+import { DAY_SHORT } from "../core/utils";
 import type {
   AccountSummary,
   CourtSchedule,
@@ -7,8 +6,13 @@ import type {
   FriendBooking,
   ScheduleSlot,
 } from "../types";
+import { BallMark } from "./ui/BallMark";
+import { ClockIcon, PlusIcon, StarIcon } from "./ui";
 
-const DAY_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"];
+// The chalk-line grid: hairline cells, one flat color per state, the
+// optic ring for favorites, the ball in the court header. Same contract
+// and interactions as before — book by clicking a free slot, cancel by
+// clicking ours, star to favorite.
 
 interface CourtGridProps {
   schedule: CourtSchedule;
@@ -46,35 +50,11 @@ export function CourtGrid({
   const friendBookingMap = new Map<string, FriendBooking>();
   for (const fb of friendBookings) {
     if (fb.courtId === schedule.courtId) {
-      // Match by actual date to ensure the booking lands on the correct week
       const dayIndex = schedule.weekDates.indexOf(fb.date);
       if (dayIndex !== -1) {
         friendBookingMap.set(`${dayIndex}-${fb.time}`, fb);
       }
     }
-  }
-
-  function isSlotFavorited(
-    dayIndex: number,
-    time: string,
-    courtId: number,
-  ): boolean {
-    return favoriteMap.has(`${dayIndex}-${time}-${courtId}`);
-  }
-
-  function getFavoriteForSlot(
-    dayIndex: number,
-    time: string,
-    courtId: number,
-  ): Favorite | undefined {
-    return favoriteMap.get(`${dayIndex}-${time}-${courtId}`);
-  }
-
-  function getFriendBookingForSlot(
-    dayIndex: number,
-    time: string,
-  ): FriendBooking | undefined {
-    return friendBookingMap.get(`${dayIndex}-${time}`);
   }
 
   function isPastDate(date: string): boolean {
@@ -97,94 +77,68 @@ export function CourtGrid({
     );
   }
 
-  function getAccountName(accountId: string): string {
+  function accountName(accountId: string): string {
     return accounts.find((a) => a.id === accountId)?.displayName ?? "?";
   }
 
-  function slotClass(
-    slot: ScheduleSlot | undefined,
-    dayIndex: number,
-    courtId: number,
-  ): string {
-    const past = isPastDate(schedule.weekDates[dayIndex] ?? "");
-    const favorited = slot && isSlotFavorited(dayIndex, slot.time, courtId);
-    const friendBooking = slot && getFriendBookingForSlot(dayIndex, slot.time);
-    const base =
-      "rounded-lg text-xs text-center transition-all duration-200 select-none relative overflow-hidden";
-
-    if (!slot) return `${base} bg-transparent`;
-    if (past) return `${base} bg-slate-800/50 text-slate-600`;
-    if (slot.isOurs)
-      return `${base} bg-emerald-600 hover:bg-emerald-500 text-white font-medium shadow-lg shadow-emerald-900/20 cursor-pointer btn-press`;
-    if (friendBooking)
-      return `${base} bg-violet-600 text-white font-medium shadow-lg shadow-violet-900/20`;
-    if (favorited && !slot.bookedBy && !slot.isOurs)
-      return `${base} bg-slate-700 hover:bg-slate-600 text-slate-300 cursor-pointer border-2 border-amber-500/50 btn-press`;
-    if (slot.bookedBy)
-      return `${base} bg-rose-500/10 text-rose-300/60 cursor-not-allowed`;
-    return `${base} bg-slate-700 hover:bg-slate-600 text-slate-300 cursor-pointer hover:shadow-lg hover:shadow-black/20 btn-press`;
+  function firstName(name: string): string {
+    return name.split(" ")[0] ?? name;
   }
 
   const ourBookingsCount = schedule.slots.filter((s) => s.isOurs).length;
 
   return (
-    <div className="bg-slate-800 rounded-2xl overflow-hidden border border-slate-700/50 shadow-lg shadow-black/10">
-      {/* Court Header */}
-      <div className="px-4 py-4 border-b border-slate-700/50 flex items-center justify-between bg-slate-800/50">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-linear-to-br from-emerald-500/20 to-teal-600/20 flex items-center justify-center border border-emerald-500/20">
-            <BallMark className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-white font-semibold">{schedule.courtName}</h3>
-            <p className="text-slate-500 text-xs">
-              {ourBookingsCount > 0
-                ? `${ourBookingsCount} reserva${ourBookingsCount !== 1 ? "s" : ""} esta semana`
-                : "Sem reservas"}
-            </p>
-          </div>
+    <div className="overflow-hidden rounded-md border border-ink/10 bg-cream">
+      {/* Court header */}
+      <div className="flex items-center justify-between gap-3 border-b border-ink/10 px-4 py-3.5">
+        <div className="flex items-center gap-2.5">
+          <span className="inline-block h-4 w-4">
+            <BallMark className="h-full w-full" />
+          </span>
+          <h3 className="text-[15px] font-bold uppercase tracking-tight [font-stretch:125%]">
+            {schedule.courtName}
+          </h3>
         </div>
+        <p className="font-mono text-[11px] uppercase tracking-[0.1em] text-ink/50">
+          {ourBookingsCount > 0
+            ? `${ourBookingsCount} reserva${ourBookingsCount !== 1 ? "s" : ""}`
+            : "Sem reservas"}
+        </p>
       </div>
 
       {/* Grid */}
       <div className="overflow-x-auto">
-        <table className="w-full min-w-[500px]">
+        <table className="w-full min-w-[520px] border-collapse">
           <thead>
-            <tr className="border-b border-slate-700/30">
-              <th className="w-14 px-2 py-3 text-slate-500 text-xs font-normal text-left">
-                <ClockIcon className="w-4 h-4" />
+            <tr className="border-b border-ink/10">
+              <th className="w-14 px-2 py-2.5 text-left align-top">
+                <ClockIcon className="h-4 w-4 text-ink/35" />
               </th>
               {schedule.weekDates.map((date, dayIdx) => {
                 const [dd, mm] = date.split("-");
-                const isToday = isTodayDate(date);
-                const isPast = isPastDate(date);
+                const today = isTodayDate(date);
+                const past = isPastDate(date);
 
                 return (
                   <th
                     key={date}
-                    className={`px-1 py-3 text-center ${isPast ? "opacity-40" : ""}`}
+                    className={`px-1 py-2.5 text-center font-normal ${past ? "opacity-35" : ""}`}
                   >
                     <div
-                      className={`text-xs font-medium ${isToday ? "text-emerald-400" : "text-slate-400"}`}
+                      className={`font-mono text-[11px] uppercase tracking-[0.08em] ${
+                        today ? "text-ink" : "text-ink/50"
+                      }`}
                     >
                       {DAY_SHORT[dayIdx]}
                     </div>
                     <div
-                      className={`text-[11px] font-medium mt-0.5 ${
-                        isToday
-                          ? "text-emerald-300"
-                          : isPast
-                            ? "text-slate-600"
-                            : "text-slate-500"
+                      className={`mt-0.5 flex items-center justify-center gap-1 font-mono text-[11px] ${
+                        today ? "font-semibold text-ink" : "text-ink/45"
                       }`}
                     >
                       {dd}/{mm}
+                      {today && <span className="ball-dot" />}
                     </div>
-                    {isToday && (
-                      <div className="mt-1 flex justify-center">
-                        <span className="w-1 h-1 rounded-full bg-emerald-500" />
-                      </div>
-                    )}
                   </th>
                 );
               })}
@@ -192,102 +146,53 @@ export function CourtGrid({
           </thead>
           <tbody>
             {times.map((time) => (
-              <tr key={time} className="border-t border-slate-700/20">
-                <td className="px-2 py-2">
-                  <span className="text-slate-500 text-xs font-medium whitespace-nowrap">
+              <tr key={time} className="border-t border-ink/10">
+                <td className="px-2 py-1.5">
+                  <span className="whitespace-nowrap font-mono text-[11px] font-medium text-ink/50">
                     {time}
                   </span>
                 </td>
                 {schedule.weekDates.map((date, dayIdx) => {
                   const slot = slotMap.get(`${dayIdx}-${time}`);
                   const past = isPastDate(date ?? "");
+                  const favorited = !!favoriteMap.get(
+                    `${dayIdx}-${time}-${schedule.courtId}`,
+                  );
+                  const friendBooking = friendBookingMap.get(
+                    `${dayIdx}-${time}`,
+                  );
                   const clickable =
-                    slot && !past && (slot.isOurs || !slot.bookedBy);
-                  const favorited =
-                    slot &&
-                    isSlotFavorited(dayIdx, slot.time, schedule.courtId);
-                  const _favorite = slot
-                    ? getFavoriteForSlot(dayIdx, slot.time, schedule.courtId)
-                    : undefined;
-                  const friendBooking = slot
-                    ? getFriendBookingForSlot(dayIdx, slot.time)
-                    : undefined;
-
-                  function handleFavoriteClick(e: React.MouseEvent) {
-                    e.stopPropagation();
-                    if (onToggleFavorite && slot) {
-                      onToggleFavorite(
-                        slot,
-                        schedule.courtId,
-                        favorited ?? false,
-                      );
-                    }
-                  }
+                    !!slot && !past && (slot.isOurs || !slot.bookedBy);
 
                   return (
                     <td
                       key={`${date}-${time}`}
-                      className="px-1 py-1 relative group"
+                      className="group relative p-0.5"
                     >
                       <div
-                        className={`${slotClass(slot, dayIdx, schedule.courtId)} py-2.5 px-1 min-h-[38px] flex items-center justify-center`}
+                        className={`flex min-h-[38px] items-center justify-center rounded-sm px-1 py-2 text-center text-[11px] select-none transition-[background-color,border-color,color] duration-150 ease-snap ${slotClass()} ${clickable ? "cursor-pointer active:scale-[0.96]" : ""}`}
                         onClick={() =>
                           clickable &&
                           slot &&
                           onSlotClick(slot, schedule.courtId)
                         }
-                        title={getSlotTooltip(
-                          slot,
-                          past,
-                          favorited,
-                          friendBooking,
-                        )}
+                        title={tooltip()}
                       >
-                        {slot?.isOurs ? (
-                          <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[10px] opacity-80 truncate max-w-full">
-                              {
-                                getAccountName(slot.ourAccountId ?? "").split(
-                                  " ",
-                                )[0]
-                              }
-                            </span>
-                          </div>
-                        ) : friendBooking ? (
-                          <div className="flex flex-col items-center gap-0.5">
-                            <span className="text-[10px] opacity-80 truncate max-w-full">
-                              {friendBooking.friendName.split(" ")[0]}
-                            </span>
-                          </div>
-                        ) : slot?.bookedBy ? (
-                          slot.bookedByName &&
-                          slot.bookedByName !== "**" &&
-                          slot.bookedByName.trim() !== "" ? (
-                            <div className="flex flex-col items-center justify-center gap-0.5">
-                              <span className="w-2 h-2 rounded-full bg-rose-400/60" />
-                              <span className="text-[10px] opacity-60 truncate max-w-full text-rose-300/60">
-                                {slot.bookedByName.split(" ")[0]}
-                              </span>
-                            </div>
-                          ) : (
-                            <span className="w-2 h-2 rounded-full bg-rose-400/60" />
-                          )
-                        ) : slot ? (
-                          past ? (
-                            <span className="text-slate-600">—</span>
-                          ) : (
-                            <PlusIcon className="w-3.5 h-3.5 text-slate-500 opacity-0 group-hover:opacity-100 transition-opacity" />
-                          )
-                        ) : null}
+                        {cellContent()}
                       </div>
+
                       {!past && slot && onToggleFavorite && (
                         <button
-                          className={`absolute top-0.5 right-0.5 p-0.5 rounded transition-opacity ${
+                          type="button"
+                          className={`absolute top-1 right-1 rounded p-0.5 transition-opacity duration-150 ease-snap hover:bg-ink/10 ${
                             favorited
                               ? "opacity-100"
                               : "opacity-0 group-hover:opacity-100"
-                          } hover:bg-slate-600`}
-                          onClick={handleFavoriteClick}
+                          }`}
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            onToggleFavorite(slot, schedule.courtId, favorited);
+                          }}
                           title={
                             favorited
                               ? "Remover dos favoritos"
@@ -295,17 +200,78 @@ export function CourtGrid({
                           }
                         >
                           <StarIcon
-                            className={`w-3 h-3 ${
-                              favorited
-                                ? "text-amber-400"
-                                : "text-slate-400 hover:text-amber-400"
-                            }`}
+                            className={`h-3 w-3 ${favorited ? "text-court" : "text-ink/45 hover:text-court"}`}
                             filled={favorited}
                           />
                         </button>
                       )}
                     </td>
                   );
+
+                  function slotClass(): string {
+                    if (!slot) return "bg-transparent";
+                    if (past) return "bg-ink/[0.04] text-ink/30";
+                    if (slot.isOurs)
+                      return "bg-court font-medium text-cream hover:bg-court-deep";
+                    if (friendBooking)
+                      return "border border-court/50 bg-court/10 font-medium text-court";
+                    if (favorited && !slot.bookedBy)
+                      return "border border-optic bg-optic/25 text-ink";
+                    if (slot.bookedBy)
+                      return "border border-alert-text/10 bg-alert-surface/60 text-alert-text/50";
+                    return "border border-ink/10 bg-field text-ink/70 hover:border-court/40 hover:text-ink";
+                  }
+
+                  function cellContent(): React.ReactNode {
+                    if (!slot) return null;
+                    if (slot.isOurs) {
+                      return (
+                        <span className="font-mono text-[10px] uppercase tracking-[0.05em] opacity-90">
+                          {firstName(accountName(slot.ourAccountId ?? ""))}
+                        </span>
+                      );
+                    }
+                    if (friendBooking) {
+                      return (
+                        <span className="font-mono text-[10px] uppercase tracking-[0.05em]">
+                          {firstName(friendBooking.friendName)}
+                        </span>
+                      );
+                    }
+                    if (slot.bookedBy) {
+                      return slot.bookedByName &&
+                        slot.bookedByName !== "**" &&
+                        slot.bookedByName.trim() !== "" ? (
+                        <span className="flex flex-col items-center gap-0.5">
+                          <span className="h-1.5 w-1.5 rounded-full bg-alert-text/40" />
+                          <span className="max-w-full truncate font-mono text-[10px]">
+                            {firstName(slot.bookedByName)}
+                          </span>
+                        </span>
+                      ) : (
+                        <span className="h-1.5 w-1.5 rounded-full bg-alert-text/40" />
+                      );
+                    }
+                    if (past) return <span>—</span>;
+                    return (
+                      <PlusIcon className="h-3.5 w-3.5 opacity-0 transition-opacity duration-150 ease-snap group-hover:opacity-60" />
+                    );
+                  }
+
+                  function tooltip(): string {
+                    if (!slot || past) return "";
+                    if (slot.isOurs) {
+                      return `Reservado por ${accountName(slot.ourAccountId ?? "")} — clica para cancelar`;
+                    }
+                    if (friendBooking) {
+                      return `Reservado por ${friendBooking.friendName}`;
+                    }
+                    if (slot.bookedBy) {
+                      return `Reservado por ${slot.bookedByName ?? slot.bookedBy}`;
+                    }
+                    if (favorited) return "Favorito — clica para reservar";
+                    return "Clica para reservar";
+                  }
                 })}
               </tr>
             ))}
@@ -314,68 +280,39 @@ export function CourtGrid({
       </div>
 
       {/* Legend */}
-      <div className="px-4 py-3 border-t border-slate-700/50 bg-slate-800/30">
-        <div className="flex flex-wrap gap-4 text-xs">
-          <LegendItem color="bg-emerald-600" label="A tua reserva" />
-          <LegendItem color="bg-violet-600" label="Reserva de amigo" />
-          <LegendItem
-            color="bg-rose-500/20"
-            dotColor="bg-rose-400/60"
-            label="Ocupado"
-          />
-          <LegendItem color="bg-slate-700" label="Livre" />
-          <LegendItem color="bg-slate-800/50" label="Passado" />
-          <LegendItem
-            color="bg-slate-700"
-            borderColor="border-amber-500/50"
-            label="Favorito"
-          />
-        </div>
+      <div className="flex flex-wrap gap-x-4 gap-y-1.5 border-t border-ink/10 px-4 py-2.5">
+        <LegendSwatch className="bg-court" label="A tua reserva" />
+        <LegendSwatch
+          className="border border-court/50 bg-court/10"
+          label="Amigo"
+        />
+        <LegendSwatch className="bg-alert-surface/60" dot label="Ocupado" />
+        <LegendSwatch className="border border-ink/10 bg-field" label="Livre" />
+        <LegendSwatch
+          className="border border-optic bg-optic/25"
+          label="Favorito"
+        />
+        <LegendSwatch className="bg-ink/[0.04]" label="Passado" />
       </div>
     </div>
   );
-
-  function getSlotTooltip(
-    slot: ScheduleSlot | undefined,
-    past: boolean,
-    favorited?: boolean,
-    friendBooking?: FriendBooking,
-  ): string {
-    if (!slot || past) return "";
-    if (slot.isOurs) {
-      return `Reservado por ${getAccountName(slot.ourAccountId ?? "")} - Clique para cancelar`;
-    }
-    if (friendBooking) {
-      return `Reservado por ${friendBooking.friendName}`;
-    }
-    if (slot.bookedBy) {
-      return `Reservado por ${slot.bookedByName ?? slot.bookedBy}`;
-    }
-    if (favorited) {
-      return "Favorite - Clique para reservar";
-    }
-    return "Clique para reservar";
-  }
 }
 
-// Legend Item Component
-
-interface LegendItemProps {
-  color: string;
-  dotColor?: string;
-  borderColor?: string;
+function LegendSwatch({
+  className,
+  label,
+  dot,
+}: {
+  className: string;
   label: string;
-}
-
-function LegendItem({ color, dotColor, borderColor, label }: LegendItemProps) {
+  dot?: boolean;
+}) {
   return (
-    <span className="flex items-center gap-1.5 text-slate-400">
+    <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink/45">
       <span
-        className={`w-3 h-3 rounded-sm ${color} flex items-center justify-center ${borderColor ?? ""}`}
+        className={`flex h-3 w-3 items-center justify-center rounded-sm ${className}`}
       >
-        {dotColor && (
-          <span className={`w-1.5 h-1.5 rounded-full ${dotColor}`} />
-        )}
+        {dot && <span className="h-1 w-1 rounded-full bg-alert-text/40" />}
       </span>
       {label}
     </span>
