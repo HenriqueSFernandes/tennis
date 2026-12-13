@@ -96,43 +96,37 @@ export function Layout() {
           })}
         </nav>
 
-        {/* Rail footer: theme (lg–xl only), sign out */}
+        {/* Rail footer: theme (lg–xl only), then profile + sign out on
+            one row — sign out sits to the right of the name. */}
         <div className="border-t border-ink/10 px-5 py-4">
-          <div className="flex items-center justify-between xl:hidden">
+          <div className="mb-3 xl:hidden">
             <ThemeToggle className="h-8 w-8" />
+          </div>
+          <div className="flex items-center gap-1">
+            {user && (
+              <button
+                type="button"
+                onClick={() => navigate("/profile")}
+                className="flex min-w-0 flex-1 items-center gap-2.5 rounded-md px-1 py-1.5 text-left transition-colors duration-150 ease-snap hover:bg-ink/5"
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ink/15 bg-field font-mono text-[11px] font-medium">
+                  {initials(user.name)}
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
+                  {user.name}
+                </span>
+              </button>
+            )}
             <button
               type="button"
               onClick={handleSignOut}
               title="Sair"
               aria-label="Sair"
-              className="flex h-8 w-8 items-center justify-center rounded-md text-ink/50 transition-colors duration-150 ease-snap hover:text-alert-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.97]"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md text-ink/50 transition-colors duration-150 ease-snap hover:text-alert-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.97]"
             >
-              <LogoutIcon className="h-4.5 w-4.5" />
+              <LogoutIcon className="h-4 w-4" />
             </button>
           </div>
-          <button
-            type="button"
-            onClick={handleSignOut}
-            title="Sair"
-            aria-label="Sair"
-            className="hidden h-8 w-8 items-center justify-center rounded-md text-ink/50 transition-colors duration-150 ease-snap hover:text-alert-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.97] xl:flex"
-          >
-            <LogoutIcon className="h-4.5 w-4.5" />
-          </button>
-          {user && (
-            <button
-              type="button"
-              onClick={() => navigate("/profile")}
-              className="mt-3 flex w-full items-center gap-3 rounded-md px-1 py-1.5 text-left transition-colors duration-150 ease-snap hover:bg-ink/5"
-            >
-              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-ink/15 bg-field font-mono text-[11px] font-medium">
-                {initials(user.name)}
-              </span>
-              <span className="min-w-0 flex-1 truncate text-[13px] font-medium">
-                {user.name}
-              </span>
-            </button>
-          )}
         </div>
       </aside>
 
