@@ -20,11 +20,13 @@ function SunIcon({ className }: { className?: string }) {
 
 function MoonIcon({ className }: { className?: string }) {
   return (
+    // The moon path touches y=24 on a 24-unit grid; the padded viewBox
+    // keeps its stroke from being clipped at the bottom.
     <svg
       className={className}
       fill="none"
       stroke="currentColor"
-      viewBox="0 0 24 24"
+      viewBox="-1.5 -1.5 27 27"
     >
       <path
         strokeLinecap="round"
