@@ -82,6 +82,16 @@ Mechanics:
 - Primary buttons in dark mode keep contrast by design: `text-cream`
   becomes the dark ink, on the brighter court green.
 
+## Materials
+
+- **Liquid glass chip** (`.glass-chip`, used by the theme toggle): frosted
+  tinted glass — `backdrop-filter: blur(12px) saturate(180%)` over a flat
+  `ink/6` fill, one crisp inset catch-light on the top edge, a soft float
+  shadow. Deliberately no gradient stack. Press-in is quick (100ms, scale
+  0.9); release springs back on a 220ms overshoot curve. Hover (fine
+  pointers only) lifts 1px and deepens the shadow. Night mode dims the
+  catch-light (`white/12`) and deepens the shadow to `black/40`.
+
 ## Voice
 
 pt-PT, "tu". Short and scoreboard-like: **Reserva. Joga. Repete.**
