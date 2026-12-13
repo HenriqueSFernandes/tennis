@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { DAY_SHORT } from "../core/utils";
 import type {
   AccountSummary,
@@ -27,6 +28,11 @@ interface CourtGridProps {
   ) => void;
 }
 
+function toMinutes(time: string): number {
+  const [hh = 0, mm = 0] = time.split(":").map(Number);
+  return hh * 60 + mm;
+}
+
 export function CourtGrid({
   schedule,
   accounts,
@@ -35,6 +41,16 @@ export function CourtGrid({
   onSlotClick,
   onToggleFavorite,
 }: CourtGridProps) {
+  // Re-render every 30s so the now-line stays on the current time.
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  const nowMinutes =
+    now.getHours() * 60 + now.getMinutes() + now.getSeconds() / 60;
+  const todayIndex = schedule.weekDates.findIndex((d) => isTodayDate(d));
+
   const times = Array.from(new Set(schedule.slots.map((s) => s.time))).sort();
 
   const slotMap = new Map<string, ScheduleSlot>();
@@ -164,6 +180,20 @@ export function CourtGrid({
                   const clickable =
                     !!slot && !past && (slot.isOurs || !slot.bookedBy);
 
+                  // Now-line: where the current time falls inside today's
+                  // column, so the next slot reads at a glance.
+                  const slotStart = toMinutes(time);
+                  const nextTime = times[times.indexOf(time) + 1];
+                  const slotDuration = nextTime
+                    ? toMinutes(nextTime) - slotStart
+                    : 60;
+                  const nowLineTop =
+                    dayIdx === todayIndex &&
+                    nowMinutes >= slotStart &&
+                    nowMinutes < slotStart + slotDuration
+                      ? ((nowMinutes - slotStart) / slotDuration) * 100
+                      : null;
+
                   return (
                     <td
                       key={`${date}-${time}`}
@@ -179,6 +209,13 @@ export function CourtGrid({
                         title={tooltip()}
                       >
                         {cellContent()}
+                        {nowLineTop !== null && (
+                          <span
+                            className="pointer-events-none absolute right-0 left-0 z-10 h-0.5 bg-optic shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-ink)_25%,transparent)]"
+                            style={{ top: `${nowLineTop}%` }}
+                            aria-hidden="true"
+                          />
+                        )}
                       </div>
 
                       {!past && slot && onToggleFavorite && (
