@@ -396,7 +396,6 @@ export function InfoIcon({ className }: IconProps) {
   );
 }
 
-
 export function TrashIcon({ className }: IconProps) {
   return (
     <svg
@@ -507,7 +506,6 @@ export function StarIcon({
     </svg>
   );
 }
-
 
 export function DeviceIcon({ className }: IconProps) {
   return (

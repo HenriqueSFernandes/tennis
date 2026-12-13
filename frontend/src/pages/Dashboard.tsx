@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../AuthContext";
+import { BulkBookModal } from "../components/BulkBookModal";
 import { AccountsStrip } from "../components/dashboard/AccountsStrip";
 import { BookingsList } from "../components/dashboard/BookingsList";
-import { BulkBookModal } from "../components/BulkBookModal";
 import { FavoritesSection } from "../components/FavoritesSection";
 import {
   ArrowRightIcon,
@@ -17,20 +17,19 @@ import {
   SectionHeading,
   StarIcon,
 } from "../components/ui";
-import { useDataCache } from "../DataCacheContext";
-import { exportBookings as apiExportBookings } from "../features/bookings/api";
+import { useAccounts } from "../features/accounts/hooks";
+import { useBookingMutations } from "../features/bookings/hooks";
 import {
-  activeBookings,
-  withAvailability,
   type ActiveBooking,
+  activeBookings,
   type ScheduleWeek,
+  withAvailability,
 } from "../features/favorites/availability";
 import {
-  deleteFavorite as apiDeleteFavorite,
-  getFavorites as apiGetFavorites,
-  updateFavorite as apiUpdateFavorite,
-} from "../features/favorites/api";
-import type { AccountSummary, Favorite } from "../types";
+  useFavoriteMutations,
+  useFavorites,
+} from "../features/favorites/hooks";
+import { useSchedule } from "../features/schedule/hooks";
 
 // The scoresheet: active bookings as ledger rows, favorites with live
 // week state, accounts with their status. All data flows through the
@@ -38,75 +37,47 @@ import type { AccountSummary, Favorite } from "../types";
 
 export function Dashboard() {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { getSchedule, getAccounts, refresh, staleKeys } = useDataCache();
-  const [bookings, setBookings] = useState<ActiveBooking[]>([]);
-  const [accounts, setAccounts] = useState<AccountSummary[]>([]);
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [schedules, setSchedules] = useState<ScheduleWeek[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [exporting, setExporting] = useState(false);
+  const queryClient = useQueryClient();
+  const schedule0 = useSchedule(0);
+  const schedule1 = useSchedule(1);
+  const { accounts, isPending: accountsPending } = useAccounts();
+  const favoritesQuery = useFavorites();
+  const favorites = favoritesQuery.data ?? [];
+  const { deleteFavorite, updateFavorite } = useFavoriteMutations();
+  const { exportBookings, isExporting } = useBookingMutations();
   const [showBulkBookModal, setShowBulkBookModal] = useState(false);
+  const [exportError, setExportError] = useState("");
 
-  async function loadData() {
-    setLoading(true);
-    setError("");
-    try {
-      const [s0, s1, a, f] = await Promise.all([
-        getSchedule(0),
-        getSchedule(1),
-        getAccounts(),
-        apiGetFavorites(),
-      ]);
-
-      const weeks: ScheduleWeek[] = [
-        { weekOffset: 0, courts: s0.courts },
-        { weekOffset: 1, courts: s1.courts },
-      ];
-
-      setSchedules(weeks);
-      setBookings(activeBookings(weeks, a));
-      setAccounts(a);
-      setFavorites(f);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Erro ao carregar dados";
-      setError(
-        msg === "No accounts configured"
-          ? "Nenhuma conta configurada. Adiciona uma conta riotinto.pt para começar."
-          : msg,
-      );
-    } finally {
-      setLoading(false);
+  const weeks = useMemo<ScheduleWeek[]>(() => {
+    const result: ScheduleWeek[] = [];
+    if (schedule0.data) {
+      result.push({ weekOffset: 0, courts: schedule0.data.courts });
     }
-  }
-
-  const mountedRef = useRef(false);
-
-  useEffect(() => {
-    if (mountedRef.current) return;
-    if (!isAuthenticated || authLoading) return;
-    mountedRef.current = true;
-    loadData();
-  }, [loadData, isAuthenticated, authLoading]);
-
-  const handleRefresh = async () => {
-    setLoading(true);
-    try {
-      await refresh();
-      await loadData();
-    } catch {
-      // errors handled inside loadData / DataCacheContext
-    } finally {
-      setLoading(false);
+    if (schedule1.data) {
+      result.push({ weekOffset: 1, courts: schedule1.data.courts });
     }
+    return result;
+  }, [schedule0.data, schedule1.data]);
+
+  const bookings: ActiveBooking[] = useMemo(
+    () => activeBookings(weeks, accounts),
+    [weeks, accounts],
+  );
+
+  const bookingsPending = schedule0.isPending || schedule1.isPending;
+  const refreshing =
+    schedule0.isFetching || schedule1.isFetching || favoritesQuery.isFetching;
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["schedule"] });
+    queryClient.invalidateQueries({ queryKey: ["accounts"] });
+    queryClient.invalidateQueries({ queryKey: ["favorites"] });
   };
 
   const handleExport = async () => {
-    setExporting(true);
-    setError("");
+    setExportError("");
     try {
-      const blob = await apiExportBookings();
+      const blob = await exportBookings();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -116,9 +87,9 @@ export function Dashboard() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao exportar calendário");
-    } finally {
-      setExporting(false);
+      setExportError(
+        e instanceof Error ? e.message : "Erro ao exportar calendário",
+      );
     }
   };
 
@@ -139,21 +110,24 @@ export function Dashboard() {
   };
 
   const handleDeleteFavorite = async (id: string) => {
-    await apiDeleteFavorite(id);
-    setFavorites(await apiGetFavorites());
+    await deleteFavorite(id);
   };
 
   const handleUpdateFavoriteName = async (id: string, name: string) => {
-    await apiUpdateFavorite(id, { name });
-    setFavorites(await apiGetFavorites());
+    await updateFavorite(id, { name });
   };
 
-  const isDashboardStale =
-    staleKeys.has("schedule:0") ||
-    staleKeys.has("schedule:1") ||
-    staleKeys.has("accounts");
+  const rawError = (schedule0.error ?? schedule1.error ?? favoritesQuery.error)
+    ?.message;
+  const error =
+    exportError ||
+    (rawError
+      ? rawError === "No accounts configured"
+        ? "Nenhuma conta configurada. Adiciona uma conta riotinto.pt para começar."
+        : rawError
+      : "");
 
-  const favoriteList = withAvailability(favorites, schedules, accounts);
+  const favoriteList = withAvailability(favorites, weeks, accounts);
 
   const actionChip =
     "flex h-9 w-9 items-center justify-center rounded-md border border-ink/15 bg-cream text-ink/60 transition-[transform,background-color,color] duration-150 ease-snap hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40";
@@ -163,7 +137,7 @@ export function Dashboard() {
       <PageHeader
         title="Dashboard"
         subtitle={
-          loading
+          bookingsPending
             ? "A carregar…"
             : bookings.length > 0
               ? `${bookings.length} reserva${bookings.length !== 1 ? "s" : ""} ativa${bookings.length !== 1 ? "s" : ""}`
@@ -173,23 +147,25 @@ export function Dashboard() {
           <>
             <button
               onClick={handleExport}
-              disabled={exporting || bookings.length === 0}
+              disabled={isExporting || bookings.length === 0}
               className={actionChip}
               title="Exportar para calendário"
               type="button"
             >
               <CalendarExportIcon
-                className={`h-4.5 w-4.5 ${exporting ? "campo-pulse" : ""}`}
+                className={`h-4.5 w-4.5 ${isExporting ? "campo-pulse" : ""}`}
               />
             </button>
             <button
               onClick={handleRefresh}
-              disabled={loading}
-              className={`${actionChip} ${isDashboardStale && !loading ? "campo-pulse" : ""}`}
+              disabled={refreshing}
+              className={actionChip}
               title="Atualizar"
               type="button"
             >
-              <RefreshIcon className="h-4.5 w-4.5" />
+              <RefreshIcon
+                className={`h-4.5 w-4.5 ${refreshing ? "animate-spin" : ""}`}
+              />
             </button>
           </>
         }
@@ -215,7 +191,7 @@ export function Dashboard() {
 
         <BookingsList
           bookings={bookings}
-          loading={loading}
+          loading={bookingsPending}
           emptyState={
             <EmptyState
               icon={<CalendarIcon className="h-5 w-5" />}
@@ -234,7 +210,7 @@ export function Dashboard() {
           }
         />
 
-        {loading && (
+        {bookingsPending && (
           <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
             {[1, 2, 3].map((i) => (
               <div key={i} className="flex items-center gap-4 px-4 py-4">
@@ -250,7 +226,7 @@ export function Dashboard() {
       </section>
 
       {/* Favorites */}
-      {loading && (
+      {favoritesQuery.isPending && (
         <section className="space-y-3" aria-hidden="true">
           <SectionHeading>Favoritos</SectionHeading>
           <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
@@ -268,7 +244,7 @@ export function Dashboard() {
         </section>
       )}
 
-      {!loading && favorites.length === 0 && (
+      {!favoritesQuery.isPending && favorites.length === 0 && (
         <section className="entrance space-y-3">
           <SectionHeading>Favoritos</SectionHeading>
           <EmptyState
@@ -287,7 +263,7 @@ export function Dashboard() {
         </section>
       )}
 
-      {!loading && favorites.length > 0 && (
+      {!favoritesQuery.isPending && favorites.length > 0 && (
         <FavoritesSection
           favorites={favoriteList}
           accounts={accounts.map((a) => ({
@@ -307,10 +283,7 @@ export function Dashboard() {
           favorites={favoriteList}
           accounts={accounts}
           onClose={() => setShowBulkBookModal(false)}
-          onSuccess={() => {
-            refresh();
-            loadData();
-          }}
+          onSuccess={() => undefined}
         />
       )}
 
@@ -330,7 +303,7 @@ export function Dashboard() {
           Contas
         </SectionHeading>
 
-        {accounts.length === 0 && !loading ? (
+        {accounts.length === 0 && !accountsPending ? (
           <EmptyState
             icon={<CalendarIcon className="h-5 w-5" />}
             title="Nenhuma conta configurada"
@@ -349,7 +322,7 @@ export function Dashboard() {
           <AccountsStrip
             accounts={accounts}
             bookings={bookings}
-            loading={loading}
+            loading={accountsPending}
           />
         )}
       </section>

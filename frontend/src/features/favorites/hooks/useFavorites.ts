@@ -1,99 +1,68 @@
-// Favorites hook
-
-import { useCallback, useState } from "react";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../../../AuthContext";
 import type {
   AddFavoriteRequest,
   BulkBookRequest,
-  BulkBookResult,
-  Favorite,
   UpdateFavoriteRequest,
 } from "../../../types";
 import {
   addFavorite as apiAddFavorite,
   bulkBook as apiBulkBook,
   deleteFavorite as apiDeleteFavorite,
-  getFavorites as apiGetFavorites,
+  getFavorites,
   updateFavorite as apiUpdateFavorite,
 } from "../api";
 
 export function useFavorites() {
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { isAuthenticated } = useAuth();
 
-  const loadFavorites = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await apiGetFavorites();
-      setFavorites(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao carregar favoritos");
-    } finally {
-      setLoading(false);
-    }
-  }, []);
+  return useQuery({
+    queryKey: ["favorites"],
+    queryFn: () => getFavorites(),
+    enabled: isAuthenticated,
+    staleTime: 60_000,
+    gcTime: 30 * 60_000,
+  });
+}
 
-  const addFavorite = useCallback(
-    async (data: AddFavoriteRequest): Promise<Favorite | null> => {
-      try {
-        const newFav = await apiAddFavorite(data);
-        setFavorites((prev) => [...prev, newFav]);
-        return newFav;
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Erro ao adicionar favorito");
-        return null;
-      }
-    },
-    [],
-  );
+export function useFavoriteMutations() {
+  const queryClient = useQueryClient();
+  const invalidate = () =>
+    queryClient.invalidateQueries({ queryKey: ["favorites"] });
 
-  const updateFavorite = useCallback(
-    async (id: string, data: UpdateFavoriteRequest): Promise<boolean> => {
-      try {
-        const updated = await apiUpdateFavorite(id, data);
-        setFavorites((prev) => prev.map((f) => (f.id === id ? updated : f)));
-        return true;
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Erro ao atualizar favorito");
-        return false;
-      }
-    },
-    [],
-  );
+  const addMutation = useMutation({
+    mutationFn: (data: AddFavoriteRequest) => apiAddFavorite(data),
+    onSuccess: invalidate,
+  });
 
-  const deleteFavorite = useCallback(async (id: string): Promise<boolean> => {
-    try {
-      await apiDeleteFavorite(id);
-      setFavorites((prev) => prev.filter((f) => f.id !== id));
-      return true;
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao remover favorito");
-      return false;
-    }
-  }, []);
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiDeleteFavorite(id),
+    onSuccess: invalidate,
+  });
 
-  const bulkBook = useCallback(
-    async (data: BulkBookRequest): Promise<BulkBookResult | null> => {
-      try {
-        return await apiBulkBook(data);
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Erro na reserva múltipla");
-        return null;
-      }
-    },
-    [],
-  );
+  const updateMutation = useMutation({
+    mutationFn: (args: { id: string; data: UpdateFavoriteRequest }) =>
+      apiUpdateFavorite(args.id, args.data),
+    onSuccess: invalidate,
+  });
 
   return {
-    favorites,
-    loading,
-    error,
-    setError,
-    loadFavorites,
-    addFavorite,
-    updateFavorite,
-    deleteFavorite,
-    bulkBook,
+    addFavorite: addMutation.mutateAsync,
+    deleteFavorite: deleteMutation.mutateAsync,
+    updateFavorite: async (id: string, data: UpdateFavoriteRequest) =>
+      updateMutation.mutateAsync({ id, data }),
   };
+}
+
+// Bulk booking also changes schedule occupancy — bust both caches.
+export function useBulkBook() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (data: BulkBookRequest) => apiBulkBook(data),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["schedule"] });
+      queryClient.invalidateQueries({ queryKey: ["favorites"] });
+    },
+  });
 }

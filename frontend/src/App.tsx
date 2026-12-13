@@ -1,9 +1,10 @@
+import { QueryClientProvider } from "@tanstack/react-query";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
 import { AuthShell } from "./components/AuthShell";
 import { Layout } from "./components/Layout";
 import { LoadingScreen } from "./components/ui/LoadingScreen";
-import { DataCacheProvider } from "./DataCacheContext";
+import { queryClient } from "./lib/queryClient";
 import { Accounts } from "./pages/Accounts";
 import { AuthForm } from "./pages/AuthForm";
 import { Dashboard } from "./pages/Dashboard";
@@ -104,11 +105,11 @@ function AppRoutes() {
 export function App() {
   return (
     <BrowserRouter>
-      <AuthProvider>
-        <DataCacheProvider>
+      <QueryClientProvider client={queryClient}>
+        <AuthProvider>
           <AppRoutes />
-        </DataCacheProvider>
-      </AuthProvider>
+        </AuthProvider>
+      </QueryClientProvider>
     </BrowserRouter>
   );
 }

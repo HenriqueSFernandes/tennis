@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { DAY_NAMES } from "../core/utils";
-import { AccountPicker } from "./ui/AccountPicker";
-import { AlertIcon, CheckIcon, SpinnerIcon, StarIcon } from "./ui";
-import { DetailRow, Modal } from "./ui/Modal";
 import type { AccountSummary, ScheduleSlot } from "../types";
+import { AlertIcon, CheckIcon, SpinnerIcon, StarIcon } from "./ui";
+import { AccountPicker } from "./ui/AccountPicker";
+import { DetailRow, Modal } from "./ui/Modal";
 
 interface AddFavoriteModalProps {
   slot: ScheduleSlot;

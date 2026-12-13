@@ -1,25 +1,24 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import { PageHeader, RefreshIcon, SectionHeading } from "../components/ui";
 import { AddFavoriteModal } from "../components/AddFavoriteModal";
 import { BookingModal, CancelModal } from "../components/BookingModal";
 import { CourtGrid } from "../components/CourtGrid";
-import { CourtGridSkeleton } from "../components/ui";
-import { useDataCache } from "../DataCacheContext";
-import { book, cancelBook } from "../features/bookings/api";
 import {
-  addFavorite,
-  deleteFavorite,
-  getFavorites,
-} from "../features/favorites/api";
-import { getFriendsBookings } from "../features/friends/api";
-import type {
-  AccountSummary,
-  Favorite,
-  FriendBooking,
-  ScheduleResponse,
-  ScheduleSlot,
-} from "../types";
+  CourtGridSkeleton,
+  PageHeader,
+  RefreshIcon,
+  SectionHeading,
+} from "../components/ui";
+import { useAccounts } from "../features/accounts/hooks";
+import { useBookingMutations } from "../features/bookings/hooks";
+import {
+  useFavoriteMutations,
+  useFavorites,
+} from "../features/favorites/hooks";
+import { useFriendsWeekBookings } from "../features/friends/hooks";
+import { useSchedule } from "../features/schedule/hooks";
+import type { ScheduleSlot } from "../types";
 
 const WEEK_LABELS = ["Esta semana", "Próxima semana"] as const;
 const FRIEND_TOGGLE_KEY = "rio-tinto-show-friend-bookings";
@@ -27,17 +26,22 @@ const FRIEND_TOGGLE_KEY = "rio-tinto-show-friend-bookings";
 export function Schedule() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { getSchedule, getAccounts, invalidate, refresh, staleKeys } =
-    useDataCache();
+  const queryClient = useQueryClient();
   const [weekOffset, setWeekOffset] = useState(() => {
     const weekParam = searchParams.get("week");
     return weekParam ? parseInt(weekParam, 10) : 0;
   });
-  const [schedule, setSchedule] = useState<ScheduleResponse | null>(null);
-  const [accounts, setAccounts] = useState<AccountSummary[]>([]);
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+
+  const scheduleQuery = useSchedule(weekOffset);
+  const schedule = scheduleQuery.data ?? null;
+  const loading = scheduleQuery.isPending;
+  const error = scheduleQuery.error?.message ?? "";
+  const { accounts } = useAccounts();
+  const favoritesQuery = useFavorites();
+  const favorites = favoritesQuery.data ?? [];
+  const { book, cancelBook } = useBookingMutations();
+  const { addFavorite, deleteFavorite } = useFavoriteMutations();
+
   const [weekDirection, setWeekDirection] = useState<"next" | "prev" | null>(
     null,
   );
@@ -45,8 +49,12 @@ export function Schedule() {
   const [showFriendBookings, setShowFriendBookings] = useState(() => {
     return localStorage.getItem(FRIEND_TOGGLE_KEY) === "true";
   });
-  const [friendBookings, setFriendBookings] = useState<FriendBooking[]>([]);
-  const [loadingFriends, setLoadingFriends] = useState(false);
+  const friendsBookingsQuery = useFriendsWeekBookings(
+    weekOffset,
+    showFriendBookings,
+  );
+  const friendBookings = friendsBookingsQuery.data ?? [];
+  const loadingFriends = showFriendBookings && friendsBookingsQuery.isPending;
 
   // Modal state
   const [bookSlot, setBookSlot] = useState<ScheduleSlot | null>(null);
@@ -63,49 +71,6 @@ export function Schedule() {
     null,
   );
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [s, a, f] = await Promise.all([
-        getSchedule(weekOffset),
-        getAccounts(),
-        getFavorites(),
-      ]);
-      setSchedule(s);
-      setAccounts(a);
-      setFavorites(f);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao carregar horário");
-    } finally {
-      setLoading(false);
-    }
-  }, [weekOffset, getSchedule, getAccounts]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  useEffect(() => {
-    if (!showFriendBookings) {
-      setFriendBookings([]);
-      return;
-    }
-
-    async function loadFriendBookings() {
-      setLoadingFriends(true);
-      try {
-        setFriendBookings(await getFriendsBookings(weekOffset));
-      } catch (e) {
-        console.error("Failed to load friend bookings:", e);
-      } finally {
-        setLoadingFriends(false);
-      }
-    }
-
-    loadFriendBookings();
-  }, [showFriendBookings, weekOffset]);
-
   useEffect(() => {
     if (weekDirection) {
       const timer = setTimeout(() => setWeekDirection(null), 250);
@@ -116,7 +81,7 @@ export function Schedule() {
   // Preselected slot from navigation (e.g. from favorites) opens the
   // booking dialog directly.
   useEffect(() => {
-    if (!schedule || loading) return;
+    if (!schedule || !scheduleQuery.isSuccess) return;
     const state = location.state as {
       preselectedSlot?: {
         courtId: number;
@@ -142,24 +107,14 @@ export function Schedule() {
       setBookCourtId(courtId);
       setBookPreselectedAccountId(accountId);
     }
-  }, [schedule, loading, location.state]);
+  }, [schedule, scheduleQuery.isSuccess, location.state]);
 
-  const handleRefresh = async () => {
-    setLoading(true);
-    try {
-      await refresh();
-      await loadData();
-      if (showFriendBookings) {
-        setFriendBookings(await getFriendsBookings(weekOffset));
-      }
-    } catch {
-      // errors handled inside loadData / DataCacheContext
-    } finally {
-      setLoading(false);
-    }
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["schedule"] });
+    queryClient.invalidateQueries({ queryKey: ["friends-bookings"] });
+    queryClient.invalidateQueries({ queryKey: ["favorites"] });
+    queryClient.invalidateQueries({ queryKey: ["accounts"] });
   };
-
-  const isScheduleStale = staleKeys.has(`schedule:${weekOffset}`);
 
   function handleSlotClick(slot: ScheduleSlot, courtId: number) {
     if (slot.isOurs) {
@@ -191,7 +146,6 @@ export function Schedule() {
       if (fav) {
         await deleteFavorite(fav.id);
       }
-      setFavorites(await getFavorites());
     } else {
       setAddFavoriteSlot(slot);
       setAddFavoriteCourtId(courtId);
@@ -208,7 +162,6 @@ export function Schedule() {
     });
     setAddFavoriteSlot(null);
     setAddFavoriteCourtId(null);
-    setFavorites(await getFavorites());
   }
 
   async function handleBook(accountId: string) {
@@ -223,11 +176,9 @@ export function Schedule() {
       time: bookSlot.time,
       semana: weekOffset,
     });
-    invalidate(`schedule:${weekOffset}`);
     setBookSlot(null);
     setBookCourtId(null);
     setBookPreselectedAccountId(undefined);
-    await loadData();
   }
 
   async function handleCancel() {
@@ -241,10 +192,8 @@ export function Schedule() {
       hora: cancelSlot.hora,
       semana: weekOffset,
     });
-    invalidate(`schedule:${weekOffset}`);
     setCancelSlot(null);
     setCancelCourtId(null);
-    await loadData();
   }
 
   const bookSlotCourt =
@@ -285,14 +234,14 @@ export function Schedule() {
         actions={
           <button
             onClick={handleRefresh}
-            disabled={loading}
-            className={`flex h-9 w-9 items-center justify-center rounded-md border border-ink/15 bg-cream text-ink/60 transition-[transform,background-color,color] duration-150 ease-snap hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40 ${
-              isScheduleStale && !loading ? "campo-pulse" : ""
-            }`}
+            disabled={scheduleQuery.isFetching}
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-ink/15 bg-cream text-ink/60 transition-[transform,background-color,color] duration-150 ease-snap hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
             title="Atualizar"
             type="button"
           >
-            <RefreshIcon className="h-4.5 w-4.5" />
+            <RefreshIcon
+              className={`h-4.5 w-4.5 ${scheduleQuery.isFetching ? "animate-spin" : ""}`}
+            />
           </button>
         }
       />

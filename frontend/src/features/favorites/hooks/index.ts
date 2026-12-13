@@ -1,1 +1,1 @@
-export { useFavorites } from "./useFavorites";
+export { useBulkBook, useFavoriteMutations, useFavorites } from "./useFavorites";

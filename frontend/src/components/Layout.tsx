@@ -1,7 +1,6 @@
 import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
-import { BallMark } from "./ui/BallMark";
 import {
   CalendarIcon,
   HomeIcon,
@@ -10,6 +9,7 @@ import {
   UserIcon,
   UsersIcon,
 } from "./ui";
+import { BallMark } from "./ui/BallMark";
 import { ThemeToggle } from "./ui/ThemeToggle";
 
 // The club ledger shell: a slim editorial rail on desktop (mono index,

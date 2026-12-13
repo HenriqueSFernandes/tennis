@@ -1,5 +1,5 @@
-import { CheckIcon } from "./Icons";
 import type { AccountSummary } from "../../types";
+import { CheckIcon } from "./Icons";
 
 // Account chooser rows: monogram, name, username; the selected row wears
 // the court border and the check.

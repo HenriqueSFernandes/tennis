@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { DAY_NAMES } from "../core/utils";
-import { AccountPicker } from "./ui/AccountPicker";
-import { AlertIcon, CheckIcon, SpinnerIcon, XIcon } from "./ui";
-import { DetailRow, Modal } from "./ui/Modal";
 import type { AccountSummary, ScheduleSlot } from "../types";
+import { AlertIcon, CheckIcon, SpinnerIcon, XIcon } from "./ui";
+import { AccountPicker } from "./ui/AccountPicker";
+import { DetailRow, Modal } from "./ui/Modal";
 
 // Booking + cancel dialogs on the Modal chassis: hairline detail rows,
 // the account picker, court-green confirm — alert-red for cancel.

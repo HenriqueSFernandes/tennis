@@ -15,20 +15,10 @@ import {
 } from "../components/ui";
 import { Field } from "../components/ui/Field";
 import { Modal } from "../components/ui/Modal";
-import { getMyProfile, updateUsername } from "../features/friends/api";
-import type { UserProfile } from "../features/friends/types";
+import { useFriendMutations, useMyProfile } from "../features/friends/hooks";
+import { useSessions } from "../hooks";
 import { authClient } from "../lib/auth";
 import { getDeviceDisplayName } from "../utils/userAgent";
-
-interface Session {
-  id: string;
-  token: string;
-  createdAt: Date;
-  expiresAt: Date;
-  ipAddress?: string | null;
-  userAgent?: string | null;
-  isCurrent?: boolean;
-}
 
 type DefaultView = "dashboard" | "schedule";
 
@@ -86,12 +76,14 @@ export function Profile() {
   const [passwordError, setPasswordError] = useState("");
   const [passwordSuccess, setPasswordSuccess] = useState(false);
 
-  const [sessions, setSessions] = useState<Session[]>([]);
-  const [isLoadingSessions, setIsLoadingSessions] = useState(true);
-  const [revokingSessionId, setRevokingSessionId] = useState<string | null>(
-    null,
-  );
-  const [isRevokingAll, setIsRevokingAll] = useState(false);
+  const {
+    sessions,
+    isPending: isLoadingSessions,
+    revokeSession,
+    revokingToken,
+    revokeOtherSessions: revokeOtherSessionsMutation,
+    isRevokingOthers: isRevokingAll,
+  } = useSessions();
 
   const [defaultView, setDefaultView] = useState<DefaultView>("dashboard");
   const [showDeleteModal, setShowDeleteModal] = useState(false);
@@ -99,7 +91,9 @@ export function Profile() {
   const [isDeleting, setIsDeleting] = useState(false);
   const [deleteError, setDeleteError] = useState("");
 
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const profileQuery = useMyProfile();
+  const profile = profileQuery.data ?? null;
+  const { updateUsername: updateUsernameMutation } = useFriendMutations();
   const [username, setUsername] = useState("");
   const [isEditingUsername, setIsEditingUsername] = useState(false);
   const [isSavingUsername, setIsSavingUsername] = useState(false);
@@ -114,51 +108,8 @@ export function Profile() {
   }, []);
 
   useEffect(() => {
-    loadSessions();
-    loadProfile();
-  }, []);
-
-  async function loadProfile() {
-    try {
-      const p = await getMyProfile();
-      setProfile(p);
-      setUsername(p.username);
-    } catch (err) {
-      console.error("Failed to load profile:", err);
-    }
-  }
-
-  async function loadSessions() {
-    try {
-      const { data } = await authClient.getSession();
-      const currentToken = data?.session?.token;
-
-      const sessionList = await authClient.listSessions();
-      const mapped: Session[] = (sessionList.data ?? []).map((s) => ({
-        id: s.id,
-        token: s.token,
-        createdAt: s.createdAt,
-        expiresAt: s.expiresAt,
-        ipAddress: s.ipAddress,
-        userAgent: s.userAgent,
-        isCurrent: s.token === currentToken,
-      }));
-
-      mapped.sort((a, b) => {
-        if (a.isCurrent) return -1;
-        if (b.isCurrent) return 1;
-        return (
-          new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()
-        );
-      });
-
-      setSessions(mapped);
-    } catch (err) {
-      console.error("Failed to load sessions:", err);
-    } finally {
-      setIsLoadingSessions(false);
-    }
-  }
+    if (profileQuery.data) setUsername(profileQuery.data.username);
+  }, [profileQuery.data]);
 
   async function handleSaveName() {
     if (!name.trim()) {
@@ -201,12 +152,9 @@ export function Profile() {
     setUsernameSuccess(false);
 
     try {
-      await updateUsername(normalized);
+      await updateUsernameMutation(normalized);
       setUsernameSuccess(true);
       setIsEditingUsername(false);
-      const p = await getMyProfile();
-      setProfile(p);
-      setUsername(p.username);
       setTimeout(() => setUsernameSuccess(false), 3000);
     } catch (e) {
       setUsernameError(
@@ -265,26 +213,18 @@ export function Profile() {
   }
 
   async function handleRevokeSession(token: string) {
-    setRevokingSessionId(token);
     try {
-      await authClient.revokeSession({ token });
-      await loadSessions();
+      await revokeSession(token);
     } catch (err) {
       console.error("Failed to revoke session:", err);
-    } finally {
-      setRevokingSessionId(null);
     }
   }
 
   async function handleRevokeOtherSessions() {
-    setIsRevokingAll(true);
     try {
-      await authClient.revokeOtherSessions();
-      await loadSessions();
+      await revokeOtherSessionsMutation();
     } catch (err) {
       console.error("Failed to revoke other sessions:", err);
-    } finally {
-      setIsRevokingAll(false);
     }
   }
 
@@ -699,11 +639,11 @@ export function Profile() {
                   {!session.isCurrent && (
                     <button
                       onClick={() => handleRevokeSession(session.token)}
-                      disabled={revokingSessionId === session.token}
+                      disabled={revokingToken === session.token}
                       className="shrink-0 font-mono text-[11px] uppercase tracking-[0.08em] text-ink/50 transition-colors duration-150 ease-snap hover:text-alert-text disabled:opacity-50"
                       type="button"
                     >
-                      {revokingSessionId === session.token ? (
+                      {revokingToken === session.token ? (
                         <SpinnerIcon className="h-4 w-4 animate-spin" />
                       ) : (
                         "Terminar"

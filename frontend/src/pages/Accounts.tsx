@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { AccountCard } from "../components/AccountCard";
 import { EditAccountModal } from "../components/EditAccountModal";
 import {
@@ -33,13 +33,14 @@ const initialForm: AddAccountRequest = {
 export function Accounts() {
   const {
     accounts,
-    loading,
-    error,
-    loadAccounts,
+    isPending: loading,
+    error: queryError,
     addAccount,
     deleteAccount,
     updateAccount,
   } = useAccounts();
+  const [actionError, setActionError] = useState("");
+  const error = actionError || queryError;
   const [deletingId, setDeletingId] = useState<string | null>(null);
   const [editingAccount, setEditingAccount] = useState<AccountSummary | null>(
     null,
@@ -90,27 +91,35 @@ export function Accounts() {
     ],
   });
 
-  useEffect(() => {
-    loadAccounts();
-  }, [loadAccounts]);
-
   async function handleDelete(id: string) {
     if (!confirm("Tem a certeza que deseja remover esta conta?")) return;
+    setActionError("");
     setDeletingId(id);
-    await deleteAccount(id);
-    setDeletingId(null);
+    try {
+      await deleteAccount(id);
+    } catch (e) {
+      setActionError(e instanceof Error ? e.message : "Erro ao remover conta");
+    } finally {
+      setDeletingId(null);
+    }
   }
 
   async function handleSaveEdit(
     id: string,
     data: { displayName: string; phone: string },
   ) {
+    setActionError("");
     setSavingId(id);
-    const success = await updateAccount(id, data);
-    if (success) {
+    try {
+      await updateAccount(id, data);
       setEditingAccount(null);
+    } catch (e) {
+      setActionError(
+        e instanceof Error ? e.message : "Erro ao guardar alterações",
+      );
+    } finally {
+      setSavingId(null);
     }
-    setSavingId(null);
   }
 
   async function handleSubmit(e: React.FormEvent) {
@@ -126,12 +135,17 @@ export function Accounts() {
     if (!validateAll()) return;
 
     setSubmitting(true);
-    const result = await addAccount(values);
-    setSubmitting(false);
-
-    if (result) {
+    setActionError("");
+    try {
+      await addAccount(values);
       setShowForm(false);
       reset();
+    } catch (e) {
+      setActionError(
+        e instanceof Error ? e.message : "Erro ao adicionar conta",
+      );
+    } finally {
+      setSubmitting(false);
     }
   }
 

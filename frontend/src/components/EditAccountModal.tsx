@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
+import type { AccountSummary, UpdateAccountRequest } from "../types";
 import { Field } from "./ui/Field";
 import { Modal } from "./ui/Modal";
-import type { AccountSummary, UpdateAccountRequest } from "../types";
 
 interface EditAccountModalProps {
   account: AccountSummary;

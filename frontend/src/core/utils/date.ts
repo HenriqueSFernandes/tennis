@@ -11,7 +11,15 @@ export const DAY_NAMES = [
   "Domingo",
 ] as const;
 
-export const DAY_SHORT = ["Seg", "Ter", "Qua", "Qui", "Sex", "Sáb", "Dom"] as const;
+export const DAY_SHORT = [
+  "Seg",
+  "Ter",
+  "Qua",
+  "Qui",
+  "Sex",
+  "Sáb",
+  "Dom",
+] as const;
 
 // Date utilities
 

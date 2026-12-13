@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
 import { Link } from "react-router-dom";
 import {
   EmptyState,
@@ -11,136 +12,124 @@ import {
   XIcon,
 } from "../components/ui";
 import {
-  acceptFriendRequest,
-  getFriends,
-  getIncomingRequests,
-  getMyProfile,
-  getOutgoingRequests,
-  rejectFriendRequest,
-  removeFriend,
-  searchFriends,
-  sendFriendRequest,
-  updatePrivacy,
-} from "../features/friends/api";
-import type {
-  FriendRequest,
-  FriendSearchResult,
-  Friendship,
-  UserProfile,
-} from "../features/friends/types";
+  useFriendMutations,
+  useFriendSearch,
+  useFriends,
+  useIncomingRequests,
+  useMyProfile,
+  useOutgoingRequests,
+} from "../features/friends/hooks";
 
 // Amigos: privacy switch, username search, pending/sent requests and the
 // friend ledger — same flows, Campo rows.
 
 export function Friends() {
-  const [friends, setFriends] = useState<Friendship[]>([]);
-  const [incomingRequests, setIncomingRequests] = useState<FriendRequest[]>([]);
-  const [outgoingRequests, setOutgoingRequests] = useState<FriendRequest[]>([]);
-  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const queryClient = useQueryClient();
+  const friendsQuery = useFriends();
+  const incomingQuery = useIncomingRequests();
+  const outgoingQuery = useOutgoingRequests();
+  const profileQuery = useMyProfile();
+
+  const friends = friendsQuery.data ?? [];
+  const incomingRequests = incomingQuery.data ?? [];
+  const outgoingRequests = outgoingQuery.data ?? [];
+  const profile = profileQuery.data ?? null;
+  const loading = friendsQuery.isPending;
+  const refreshing =
+    friendsQuery.isFetching ||
+    incomingQuery.isFetching ||
+    outgoingQuery.isFetching ||
+    profileQuery.isFetching;
+
   const [searchQuery, setSearchQuery] = useState("");
-  const [searchResults, setSearchResults] = useState<FriendSearchResult[]>([]);
-  const [searching, setSearching] = useState(false);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const [showResults, setShowResults] = useState(false);
+  const {
+    search,
+    results: searchedUsers,
+    isSearching: searching,
+  } = useFriendSearch();
+  const searchResults = showResults ? searchedUsers : [];
 
-  async function loadData() {
-    setLoading(true);
-    setError("");
-    try {
-      const [f, incoming, outgoing, p] = await Promise.all([
-        getFriends(),
-        getIncomingRequests(),
-        getOutgoingRequests(),
-        getMyProfile(),
-      ]);
-      setFriends(f);
-      setIncomingRequests(incoming);
-      setOutgoingRequests(outgoing);
-      setProfile(p);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao carregar dados");
-    } finally {
-      setLoading(false);
-    }
-  }
+  const [actionError, setActionError] = useState("");
+  const error =
+    actionError ||
+    friendsQuery.error?.message ||
+    incomingQuery.error?.message ||
+    outgoingQuery.error?.message ||
+    profileQuery.error?.message ||
+    "";
 
-  const mountedRef = useRef(false);
+  const {
+    sendRequest,
+    acceptRequest,
+    rejectRequest,
+    removeFriend: removeFriendMutation,
+    updatePrivacy,
+  } = useFriendMutations();
 
-  useEffect(() => {
-    if (mountedRef.current) return;
-    mountedRef.current = true;
-    loadData();
-  }, []);
+  const loadData = () => {
+    queryClient.invalidateQueries({ queryKey: ["friends"] });
+    queryClient.invalidateQueries({ queryKey: ["friend-requests"] });
+    queryClient.invalidateQueries({ queryKey: ["me"] });
+  };
 
   const handleSearch = async () => {
     if (searchQuery.length < 2) return;
-    setSearching(true);
-    setError("");
+    setActionError("");
     try {
-      setSearchResults(await searchFriends(searchQuery));
+      await search(searchQuery);
+      setShowResults(true);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro na pesquisa");
-    } finally {
-      setSearching(false);
+      setActionError(e instanceof Error ? e.message : "Erro na pesquisa");
     }
   };
 
   const handleSendRequest = async (username: string) => {
-    setError("");
+    setActionError("");
     try {
-      await sendFriendRequest(username);
-      setSearchResults([]);
+      await sendRequest(username);
+      setShowResults(false);
       setSearchQuery("");
-      setOutgoingRequests(await getOutgoingRequests());
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao enviar pedido");
+      setActionError(e instanceof Error ? e.message : "Erro ao enviar pedido");
     }
   };
 
   const handleAccept = async (requestId: string) => {
-    setError("");
+    setActionError("");
     try {
-      await acceptFriendRequest(requestId);
-      const [f, incoming, outgoing] = await Promise.all([
-        getFriends(),
-        getIncomingRequests(),
-        getOutgoingRequests(),
-      ]);
-      setFriends(f);
-      setIncomingRequests(incoming);
-      setOutgoingRequests(outgoing);
+      await acceptRequest(requestId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao aceitar pedido");
+      setActionError(e instanceof Error ? e.message : "Erro ao aceitar pedido");
     }
   };
 
   const handleReject = async (requestId: string) => {
-    setError("");
+    setActionError("");
     try {
-      await rejectFriendRequest(requestId);
-      setIncomingRequests(await getIncomingRequests());
+      await rejectRequest(requestId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao rejeitar pedido");
+      setActionError(
+        e instanceof Error ? e.message : "Erro ao rejeitar pedido",
+      );
     }
   };
 
   const handleRemove = async (friendId: string) => {
-    setError("");
+    setActionError("");
     try {
-      await removeFriend(friendId);
-      setFriends(await getFriends());
+      await removeFriendMutation(friendId);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao remover amigo");
+      setActionError(e instanceof Error ? e.message : "Erro ao remover amigo");
     }
   };
 
   const handlePrivacyToggle = async (value: boolean) => {
-    setError("");
+    setActionError("");
     try {
       await updatePrivacy(value);
-      setProfile(await getMyProfile());
     } catch (e) {
-      setError(
+      setActionError(
         e instanceof Error ? e.message : "Erro ao atualizar privacidade",
       );
     }
@@ -160,13 +149,13 @@ export function Friends() {
         actions={
           <button
             onClick={loadData}
-            disabled={loading}
+            disabled={refreshing}
             className="flex h-9 w-9 items-center justify-center rounded-md border border-ink/15 bg-cream text-ink/60 transition-[transform,background-color,color] duration-150 ease-snap hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
             title="Atualizar"
             type="button"
           >
             <RefreshIcon
-              className={`h-4.5 w-4.5 ${loading ? "animate-spin" : ""}`}
+              className={`h-4.5 w-4.5 ${refreshing ? "animate-spin" : ""}`}
             />
           </button>
         }
@@ -278,7 +267,7 @@ export function Friends() {
       </section>
 
       {/* Incoming requests */}
-      {loading && (
+      {incomingQuery.isPending && (
         <section className="space-y-3" aria-hidden="true">
           <SectionHeading>Pedidos pendentes</SectionHeading>
           <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
@@ -333,7 +322,7 @@ export function Friends() {
       )}
 
       {/* Outgoing requests */}
-      {loading && (
+      {outgoingQuery.isPending && (
         <section className="space-y-3" aria-hidden="true">
           <SectionHeading>Pedidos enviados</SectionHeading>
           <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">

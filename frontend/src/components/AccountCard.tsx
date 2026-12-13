@@ -1,6 +1,6 @@
+import type { AccountSummary } from "../types";
 import { CalendarIcon, SpinnerIcon, TrashIcon } from "./ui";
 import { EditIcon } from "./ui/Icons";
-import type { AccountSummary } from "../types";
 
 // Account ledger row: monogram, name, @username + phone in the meta
 // voice, created date, edit and remove actions on the right.

@@ -1,8 +1,7 @@
 import { useState } from "react";
 import { DAY_NAMES } from "../core/utils";
 import type { Favorite, FavoriteWithAvailability } from "../types";
-import { SectionHeading, TrashIcon } from "./ui";
-import { ArrowRightIcon } from "./ui";
+import { ArrowRightIcon, SectionHeading, TrashIcon } from "./ui";
 
 // Favorites as ledger rows: a state mark per week, the slot in the meta
 // voice, inline name editing, and booking actions only when a week is

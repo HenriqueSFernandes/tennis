@@ -1,8 +1,6 @@
-import { useEffect, useRef, useState } from "react";
 import { useLocation, useParams } from "react-router-dom";
 import { ErrorAlert, PageHeader, RefreshIcon } from "../components/ui";
-import { getFriendBookings } from "../features/friends/api";
-import type { FriendBookingsResponse } from "../features/friends/types";
+import { useFriendBookingsPage } from "../features/friends/hooks";
 
 // A friend's bookings on the same ledger rows as ours: date chip,
 // expanded time, court, account.
@@ -30,43 +28,14 @@ export function FriendBookings() {
       | { displayName?: string; username?: string }
       | undefined) ?? {};
 
-  const [data, setData] = useState<FriendBookingsResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [refreshing, setRefreshing] = useState(false);
-  const [error, setError] = useState("");
-  const refreshingRef = useRef(false);
-
-  useEffect(() => {
-    void loadData();
-  }, [friendId]);
-
-  async function loadData(silent = false) {
-    if (!friendId) return;
-    if (silent && refreshingRef.current) return;
-
-    if (silent) {
-      refreshingRef.current = true;
-      setRefreshing(true);
-    } else {
-      setLoading(true);
-      setError("");
-    }
-
-    try {
-      setData(await getFriendBookings(friendId));
-    } catch (e) {
-      if (!silent) {
-        setError(e instanceof Error ? e.message : "Erro ao carregar reservas");
-      }
-    } finally {
-      if (silent) {
-        refreshingRef.current = false;
-        setRefreshing(false);
-      } else {
-        setLoading(false);
-      }
-    }
-  }
+  const query = useFriendBookingsPage(friendId);
+  const data = query.data ?? null;
+  const loading = query.isPending;
+  const refreshing = query.isFetching;
+  const error =
+    !data && query.error
+      ? query.error.message || "Erro ao carregar reservas"
+      : "";
 
   const formatTimeAgo = (isoString: string) => {
     if (!isoString) return "Nunca";
@@ -94,7 +63,7 @@ export function FriendBookings() {
         }
         actions={
           <button
-            onClick={() => void loadData(true)}
+            onClick={() => void query.refetch()}
             disabled={refreshing}
             className="flex h-9 w-9 items-center justify-center rounded-md border border-ink/15 bg-cream text-ink/60 transition-[transform,background-color,color] duration-150 ease-snap hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40"
             title="Atualizar"

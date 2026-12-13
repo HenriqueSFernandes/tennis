@@ -1,8 +1,6 @@
 import { useEffect, useState } from "react";
-import { AlertIcon, CheckIcon, XIcon } from "./ui";
 import { DAY_NAMES } from "../core/utils";
-import { Modal } from "./ui/Modal";
-import { bulkBook } from "../features/favorites/api";
+import { useBulkBook } from "../features/favorites/hooks";
 import type {
   AccountSummary,
   BulkBookItem,
@@ -10,6 +8,8 @@ import type {
   BulkBookSelection,
   FavoriteWithAvailability,
 } from "../types";
+import { AlertIcon, CheckIcon, XIcon } from "./ui";
+import { Modal } from "./ui/Modal";
 
 interface BulkBookModalProps {
   favorites: FavoriteWithAvailability[];
@@ -32,6 +32,7 @@ export function BulkBookModal({
   onClose,
   onSuccess,
 }: BulkBookModalProps) {
+  const bulkBookMutation = useBulkBook();
   const [step, setStep] = useState<Step>("select");
   const [weekFilter, setWeekFilter] = useState<WeekFilter>("both");
   const [selections, setSelections] = useState<Map<string, BulkBookSelection>>(
@@ -148,7 +149,7 @@ export function BulkBookModal({
     }));
 
     try {
-      const res = await bulkBook({ bookings, forceCancel });
+      const res = await bulkBookMutation.mutateAsync({ bookings, forceCancel });
       setResult(res);
       setStep("results");
       onSuccess();
