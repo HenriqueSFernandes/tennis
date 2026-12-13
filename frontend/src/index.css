@@ -193,68 +193,8 @@
 /* The wordmark ball: served in, two decaying bounces with
    squash-and-stretch, settles into its period. Gravity uses ease-in
    (falling accelerates), rebounds use --ease-snap. One-shot. */
-@keyframes ball-bounce {
-  0% {
-    opacity: 0;
-    transform: translateY(-52px);
-    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
-  }
-  10% {
-    opacity: 1;
-  }
-  36% {
-    transform: translateY(0);
-    animation-timing-function: linear;
-  }
-  40% {
-    transform: translateY(0) scaleX(1.22) scaleY(0.78);
-    animation-timing-function: linear;
-  }
-  44% {
-    transform: translateY(0) scaleX(0.96) scaleY(1.04);
-    animation-timing-function: var(--ease-snap);
-  }
-  64% {
-    transform: translateY(-16px);
-    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
-  }
-  82% {
-    transform: translateY(0);
-    animation-timing-function: linear;
-  }
-  85% {
-    transform: translateY(0) scaleX(1.1) scaleY(0.9);
-    animation-timing-function: linear;
-  }
-  88% {
-    transform: translateY(0);
-    animation-timing-function: var(--ease-snap);
-  }
-  96% {
-    transform: translateY(-4px);
-    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
-  }
-  100% {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
 
 /* Hover easter egg: a small pop, fine pointers only. */
-@keyframes ball-pop {
-  0% {
-    transform: translateY(0);
-  }
-  40% {
-    transform: translateY(-7px) scaleX(0.98) scaleY(1.03);
-  }
-  70% {
-    transform: translateY(0) scaleX(1.06) scaleY(0.94);
-  }
-  100% {
-    transform: translateY(0);
-  }
-}
 
 .entrance {
   animation: rise-in 400ms var(--ease-snap) backwards;
@@ -270,17 +210,6 @@
 
 .entrance-3 {
   animation-delay: 140ms;
-}
-
-.ball-mark {
-  transform-origin: 50% 100%;
-  animation: ball-bounce 700ms 240ms both;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .ball-mark:hover {
-    animation: ball-pop 380ms var(--ease-snap);
-  }
 }
 
 .error-reveal {
@@ -417,7 +346,6 @@ html.dark .glass-chip {
 /* Reduced motion: cross-fades only, no movement */
 @media (prefers-reduced-motion: reduce) {
   .entrance,
-  .ball-mark,
   .error-reveal {
     animation: fade-in 150ms ease backwards;
     animation-delay: 0ms;

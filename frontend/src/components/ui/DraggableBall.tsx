@@ -343,7 +343,7 @@ export function DraggableBall() {
       onPointerUp={onPointerUp}
       onPointerCancel={onPointerUp}
     >
-      <span className="ball-mark block h-full w-full">
+      <span className="block h-full w-full">
         <BallMark className="h-full w-full" />
       </span>
     </span>

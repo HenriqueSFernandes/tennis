@@ -50,11 +50,12 @@ else is ink/court.
 - Loading screens: the ball bounces in place (`ball-loading`, 1.6s
   infinite with a rest beat) — continuous motion as state indication.
   Reduced motion: opacity pulse.
-- The wordmark ball is the identity animation: served in with a one-shot
-  700ms bounce — gravity ease-in on the falls, squash-and-stretch at each
-  impact, `transform-origin: bottom`. A looping bounce would fight the form
-  for attention; the entrance carries the delight. Hover easter egg on
-  fine pointers only (`ball-pop`, 380ms).
+- The wordmark ball (auth pages) is a draggable physics toy: grab it,
+  fling it into the panel/buttons with gravity and collisions, and
+  after 7s idle it fades back into the wordmark. It carries **no CSS
+  animations** — the physics transform is the only motion on it, so
+  entrance/hover effects never fight the simulation. Inert under
+  `prefers-reduced-motion`.
 - Focus: input border → `court` + 2px `optic/70` ring.
 - `prefers-reduced-motion`: opacity cross-fades only, no movement.
 
