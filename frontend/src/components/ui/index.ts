@@ -1,4 +1,5 @@
 export * from "./BallMark";
+export * from "./DraggableBall";
 export * from "./EmptyState";
 export * from "./ErrorAlert";
 export * from "./GoogleMark";

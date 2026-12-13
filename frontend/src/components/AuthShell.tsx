@@ -1,5 +1,5 @@
 import { Outlet } from "react-router-dom";
-import { BallMark } from "./ui/BallMark";
+import { DraggableBall } from "./ui/DraggableBall";
 import { ThemeToggle } from "./ui/ThemeToggle";
 
 // Shared shell for the auth pages (login/signup). It stays mounted across
@@ -18,9 +18,7 @@ export function AuthShell() {
             Rio
             <br />
             Tinto
-            <span className="ball-mark ml-1 inline-block h-[0.42em] w-[0.42em] translate-y-[-0.05em]">
-              <BallMark className="h-full w-full" />
-            </span>
+            <DraggableBall />
           </h1>
         </section>
 
