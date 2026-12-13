@@ -90,14 +90,33 @@ export function DraggableBall() {
 
   function collectColliders() {
     const scope = document.querySelector("main");
-    if (!scope) return;
+    const el = ref.current;
+    if (!scope || !el) return;
+
+    // Layout origin (where the ball sits in the wordmark). Any element
+    // containing that point is an ancestor (the h1, the brand section) —
+    // including those as colliders would put invisible walls at the
+    // title block's edges, exactly where RIO/TINTO start.
+    const rect = el.getBoundingClientRect();
+    const originX = rect.left + rect.width / 2 - pos.current.x;
+    const originY = rect.top + rect.height / 2 - pos.current.y;
+
     const els = scope.querySelectorAll("h1, section, input, button, a, footer");
     colliders.current = [...els]
-      .map((el) => {
-        const r = el.getBoundingClientRect();
+      .map((node) => {
+        const r = node.getBoundingClientRect();
         return { x: r.left, y: r.top, w: r.width, h: r.height };
       })
-      .filter((c) => c.w > 4 && c.h > 4);
+      .filter((c) => c.w > 4 && c.h > 4)
+      .filter(
+        (c) =>
+          !(
+            originX >= c.x &&
+            originX <= c.x + c.w &&
+            originY >= c.y &&
+            originY <= c.y + c.h
+          ),
+      );
   }
 
   function stopFlight() {
