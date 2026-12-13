@@ -15,6 +15,7 @@ import {
   PlusIcon,
   RefreshIcon,
   SectionHeading,
+  StarIcon,
 } from "../components/ui";
 import { useDataCache } from "../DataCacheContext";
 import { exportBookings as apiExportBookings } from "../features/bookings/api";
@@ -247,6 +248,25 @@ export function Dashboard() {
       </section>
 
       {/* Favorites */}
+      {!loading && favorites.length === 0 && (
+        <section className="entrance space-y-3">
+          <SectionHeading>Favoritos</SectionHeading>
+          <EmptyState
+            icon={<StarIcon className="h-5 w-5" />}
+            title="Sem favoritos"
+            description="Guarda a estrela de um horário nos campos e ele aparece aqui, pronto a reservar num clique."
+            action={
+              <Link
+                to="/schedule"
+                className="inline-flex items-center gap-2 rounded-md bg-court px-4 py-2.5 text-[14px] font-semibold text-cream transition-[transform,background-color] duration-150 ease-snap hover:bg-court-deep active:scale-[0.98]"
+              >
+                Explorar campos
+              </Link>
+            }
+          />
+        </section>
+      )}
+
       {!loading && favorites.length > 0 && (
         <FavoritesSection
           favorites={favoriteList}
