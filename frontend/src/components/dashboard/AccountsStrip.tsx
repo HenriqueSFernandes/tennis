@@ -1,21 +1,14 @@
 import { Link } from "react-router-dom";
-import type { ActiveBooking } from "../../features/favorites/availability";
 import type { AccountSummary } from "../../types";
 
-// Account ledger rows: initial monogram, name + username, and a status
-// mark — the optic dot when the account holds an active booking.
+// Account ledger rows: initial monogram, display name and username.
 
 interface AccountsStripProps {
   accounts: AccountSummary[];
-  bookings: ActiveBooking[];
   loading: boolean;
 }
 
-export function AccountsStrip({
-  accounts,
-  bookings,
-  loading,
-}: AccountsStripProps) {
+export function AccountsStrip({ accounts, loading }: AccountsStripProps) {
   if (loading) {
     return (
       <div
@@ -38,8 +31,6 @@ export function AccountsStrip({
   return (
     <div className="grid grid-cols-1 divide-ink/10 rounded-md border border-ink/10 bg-cream sm:grid-cols-2 sm:divide-x">
       {accounts.map((acc, i) => {
-        const active = bookings.some((b) => b.accountId === acc.id);
-
         return (
           <Link
             key={acc.id}
@@ -58,11 +49,6 @@ export function AccountsStrip({
                 {acc.username}
               </span>
             </span>
-            {active && (
-              <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-court">
-                Ativa
-              </span>
-            )}
           </Link>
         );
       })}

@@ -319,11 +319,7 @@ export function Dashboard() {
             }
           />
         ) : (
-          <AccountsStrip
-            accounts={accounts}
-            bookings={bookings}
-            loading={accountsPending}
-          />
+          <AccountsStrip accounts={accounts} loading={accountsPending} />
         )}
       </section>
     </div>
