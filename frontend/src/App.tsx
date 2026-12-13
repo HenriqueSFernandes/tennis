@@ -5,13 +5,12 @@ import { Layout } from "./components/Layout";
 import { LoadingScreen } from "./components/ui/LoadingScreen";
 import { DataCacheProvider } from "./DataCacheContext";
 import { Accounts } from "./pages/Accounts";
+import { AuthForm } from "./pages/AuthForm";
 import { Dashboard } from "./pages/Dashboard";
 import { FriendBookings } from "./pages/FriendBookings";
 import { Friends } from "./pages/Friends";
-import { Login } from "./pages/Login";
 import { Profile } from "./pages/Profile";
 import { Schedule } from "./pages/Schedule";
-import { Signup } from "./pages/Signup";
 
 const DEFAULT_VIEW_KEY = "rio-tinto-default-view";
 
@@ -74,8 +73,8 @@ function AppRoutes() {
           </AuthRedirect>
         }
       >
-        <Route path="/login" element={<Login />} />
-        <Route path="/signup" element={<Signup />} />
+        <Route path="/login" element={<AuthForm />} />
+        <Route path="/signup" element={<AuthForm />} />
       </Route>
 
       {/* Protected routes */}

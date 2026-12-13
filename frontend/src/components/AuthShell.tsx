@@ -1,4 +1,4 @@
-import { Outlet, useLocation } from "react-router-dom";
+import { Outlet } from "react-router-dom";
 import { BallMark } from "./ui/BallMark";
 import { ThemeToggle } from "./ui/ThemeToggle";
 
@@ -7,8 +7,6 @@ import { ThemeToggle } from "./ui/ThemeToggle";
 // form content is keyed by pathname and enters with a soft rise.
 
 export function AuthShell() {
-  const location = useLocation();
-
   return (
     <div className="relative flex min-h-dvh flex-col bg-paper text-ink">
       <ThemeToggle className="absolute right-6 top-6 sm:right-10" />
@@ -28,10 +26,7 @@ export function AuthShell() {
 
         {/* Form column — its content swaps between routes */}
         <section className="flex flex-col justify-center border-t border-ink/10 bg-cream px-6 py-14 sm:px-10 lg:border-t-0 lg:border-l">
-          <div
-            key={location.pathname}
-            className="entrance mx-auto flex w-full max-w-sm flex-col"
-          >
+          <div className="entrance mx-auto flex w-full max-w-sm flex-col">
             <Outlet />
           </div>
         </section>

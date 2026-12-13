@@ -415,6 +415,32 @@ html.dark .glass-chip {
     0 6px 20px -6px rgb(0 0 0 / 0.4);
 }
 
+/* Auth form morph: fields shared between login/signup stay mounted; the
+   signup-only fields expand/collapse via grid rows, so the siblings ride
+   the height change frame by frame instead of jumping. */
+
+.field-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms var(--ease-snap),
+    opacity 150ms var(--ease-snap);
+}
+
+.field-collapse.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 300ms var(--ease-snap),
+    opacity 250ms var(--ease-snap) 60ms;
+}
+
+.field-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
 /* Reduced motion: cross-fades only, no movement */
 @media (prefers-reduced-motion: reduce) {
   .entrance,
@@ -427,6 +453,13 @@ html.dark .glass-chip {
   .ball-loading {
     animation: opacity-pulse 1.6s ease infinite;
     transform: none;
+  }
+
+  .field-collapse,
+  .field-collapse.open {
+    transition-property: opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
   }
 }
 
