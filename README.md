@@ -14,7 +14,7 @@
 
 > This project was vibe coded out of necessity. I did not look at a single line of code while it was being written, which is either a great advertisement for current AI tools or a warning. Decide for yourself.
 
-Rio Tinto has two free public tennis courts. Booking one on the official site means juggling a separate riotinto.pt login per court, so two consecutive hours means two accounts, two sessions, and a lot of clicking through a slow, buggy UI.
+Rio Tinto has two free public tennis courts. Booking on the official site is a pain: the UI is slow and buggy, and it only lets you make one booking per account per week. That limit looks like a frontend restriction rather than a real rule, but whatever its cause, working around it means juggling several riotinto.pt accounts and sessions.
 
 This app wraps that booking system in something usable. Link all your riotinto.pt accounts to one login here, see both courts on one weekly grid, and book, cancel, and favourite slots from a single dashboard. It also keeps a friends list, so you can see when people you know have booked a court.
 
