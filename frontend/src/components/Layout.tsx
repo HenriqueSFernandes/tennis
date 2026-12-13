@@ -75,19 +75,16 @@ export function Layout() {
                   active ? "text-ink" : "text-ink/50 hover:text-ink/80"
                 }`}
               >
-                <span className="relative flex h-4 w-4 items-center justify-center">
-                  {active ? (
-                    <span className="ball-dot" />
-                  ) : (
-                    <item.icon className="h-4 w-4 opacity-0 transition-opacity duration-150 ease-snap group-hover:opacity-40" />
-                  )}
+                <span className="flex h-4 w-4 items-center justify-center">
+                  <item.icon
+                    className={`h-4 w-4 transition-opacity duration-150 ease-snap ${
+                      active
+                        ? "opacity-100"
+                        : "opacity-0 group-hover:opacity-40"
+                    }`}
+                  />
                 </span>
                 {item.label}
-                <span
-                  className={`ml-auto h-1.5 w-1.5 rounded-full bg-optic transition-opacity duration-150 ease-snap ${
-                    active ? "opacity-100" : "opacity-0"
-                  }`}
-                />
               </NavLink>
             );
           })}
