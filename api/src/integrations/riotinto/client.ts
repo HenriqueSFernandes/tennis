@@ -389,7 +389,13 @@ export async function getCourtSchedule(
     }
   });
 
-  return { courtId, courtName: dadosRaw.local.nome, weekDates, slots };
+  // riotinto.pt labels its venues "Court de Ténis N" — display them as
+  // "Court N".
+  const courtName = dadosRaw.local.nome
+    .replace(/\s+de\s+T[ée]nis\s+/gi, " ")
+    .trim();
+
+  return { courtId, courtName, weekDates, slots };
 }
 
 // Convert "DD-MM-YYYY" → "YYYY-MM-DD" for the changeReserva data parameter
