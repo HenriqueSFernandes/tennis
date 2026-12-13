@@ -7,8 +7,8 @@ import type {
   FriendBooking,
   ScheduleSlot,
 } from "../types";
-import { BallMark } from "./ui/BallMark";
 import { ClockIcon, PlusIcon, StarIcon } from "./ui";
+import { BallMark } from "./ui/BallMark";
 
 // The chalk-line grid: hairline cells, one flat color per state, the
 // optic ring for favorites, the ball in the court header. Same contract
@@ -52,6 +52,17 @@ export function CourtGrid({
   const todayIndex = schedule.weekDates.findIndex((d) => isTodayDate(d));
 
   const times = Array.from(new Set(schedule.slots.map((s) => s.time))).sort();
+
+  // Where the current time falls inside a slot row (null outside slot
+  // hours, or when today isn't in the displayed week).
+  function nowLineTopForTime(time: string): number | null {
+    if (todayIndex === -1) return null;
+    const start = toMinutes(time);
+    const next = times[times.indexOf(time) + 1];
+    const duration = next ? toMinutes(next) - start : 60;
+    if (nowMinutes < start || nowMinutes >= start + duration) return null;
+    return ((nowMinutes - start) / duration) * 100;
+  }
 
   const slotMap = new Map<string, ScheduleSlot>();
   for (const slot of schedule.slots) {
@@ -161,158 +172,172 @@ export function CourtGrid({
             </tr>
           </thead>
           <tbody>
-            {times.map((time) => (
-              <tr key={time} className="border-t border-ink/10">
-                <td className="px-2 py-1.5">
-                  <span className="whitespace-nowrap font-mono text-[11px] font-medium text-ink/50">
-                    {time}
-                  </span>
-                </td>
-                {schedule.weekDates.map((date, dayIdx) => {
-                  const slot = slotMap.get(`${dayIdx}-${time}`);
-                  const past = isPastDate(date ?? "");
-                  const favorited = !!favoriteMap.get(
-                    `${dayIdx}-${time}-${schedule.courtId}`,
-                  );
-                  const friendBooking = friendBookingMap.get(
-                    `${dayIdx}-${time}`,
-                  );
-                  const clickable =
-                    !!slot && !past && (slot.isOurs || !slot.bookedBy);
-
-                  // Now-line: where the current time falls inside today's
-                  // column, so the next slot reads at a glance.
-                  const slotStart = toMinutes(time);
-                  const nextTime = times[times.indexOf(time) + 1];
-                  const slotDuration = nextTime
-                    ? toMinutes(nextTime) - slotStart
-                    : 60;
-                  const nowLineTop =
-                    dayIdx === todayIndex &&
-                    nowMinutes >= slotStart &&
-                    nowMinutes < slotStart + slotDuration
-                      ? ((nowMinutes - slotStart) / slotDuration) * 100
-                      : null;
-
-                  return (
-                    <td
-                      key={`${date}-${time}`}
-                      className="group relative p-0.5"
-                    >
-                      <div
-                        className={`flex min-h-[38px] items-center justify-center rounded-sm px-1 py-2 text-center text-[11px] select-none transition-[background-color,border-color,color] duration-150 ease-snap ${slotClass()} ${clickable ? "cursor-pointer active:scale-[0.96]" : ""}`}
-                        onClick={() =>
-                          clickable &&
-                          slot &&
-                          onSlotClick(slot, schedule.courtId)
-                        }
-                        title={tooltip()}
-                      >
-                        {cellContent()}
-                        {nowLineTop !== null && (
-                          <span
-                            className="pointer-events-none absolute right-0 left-0 z-10 h-0.5 bg-optic shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-ink)_25%,transparent)]"
-                            style={{ top: `${nowLineTop}%` }}
-                            aria-hidden="true"
-                          />
-                        )}
-                      </div>
-
-                      {!past && slot && onToggleFavorite && (
-                        <button
-                          type="button"
-                          data-favorited={favorited}
-                          className={`slot-star absolute top-1 right-1 rounded p-0.5 transition-opacity duration-150 ease-snap hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 ${
-                            favorited
-                              ? "opacity-100"
-                              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
-                          }`}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            onToggleFavorite(slot, schedule.courtId, favorited);
-                          }}
-                          title={
-                            favorited
-                              ? "Remover dos favoritos"
-                              : "Adicionar aos favoritos"
-                          }
-                        >
-                          <StarIcon
-                            className={`h-3 w-3 ${favorited ? "text-court" : "text-ink/45 hover:text-court"}`}
-                            filled={favorited}
-                          />
-                        </button>
+            {times.map((time) => {
+              const rowNowTop = nowLineTopForTime(time);
+              return (
+                <tr key={time} className="border-t border-ink/10">
+                  <td className="relative px-2 py-1.5">
+                    {rowNowTop !== null && (
+                      <span
+                        className="pointer-events-none absolute right-0 left-0 z-0 h-[2px] bg-optic/70 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-ink)_10%,transparent)]"
+                        style={{ top: `${rowNowTop}%` }}
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="relative z-10 flex flex-col justify-center gap-0.5">
+                      <span className="whitespace-nowrap font-mono text-[11px] font-medium text-ink/50">
+                        {time}
+                      </span>
+                      {rowNowTop !== null && (
+                        <span className="w-fit rounded-sm bg-optic px-1 py-px font-mono text-[9px] font-bold tracking-wide text-ink">
+                          {String(now.getHours()).padStart(2, "0")}:
+                          {String(now.getMinutes()).padStart(2, "0")}
+                        </span>
                       )}
-                    </td>
-                  );
-
-                  function slotClass(): string {
-                    if (!slot) return "bg-transparent";
-                    if (past) return "bg-ink/[0.04] text-ink/30";
-                    if (slot.isOurs)
-                      return "bg-court font-medium text-cream hover:bg-court-deep";
-                    if (friendBooking)
-                      return "border border-court/50 bg-court/10 font-medium text-court";
-                    if (favorited && !slot.bookedBy)
-                      return "border border-optic bg-optic/25 text-ink";
-                    if (slot.bookedBy)
-                      return "border border-alert-text/10 bg-alert-surface/60 text-alert-text/50";
-                    return "border border-ink/10 bg-field text-ink/70 hover:border-court/40 hover:text-ink";
-                  }
-
-                  function cellContent(): React.ReactNode {
-                    if (!slot) return null;
-                    if (slot.isOurs) {
-                      return (
-                        <span className="font-mono text-[10px] uppercase tracking-[0.05em] opacity-90">
-                          {firstName(accountName(slot.ourAccountId ?? ""))}
-                        </span>
-                      );
-                    }
-                    if (friendBooking) {
-                      return (
-                        <span className="font-mono text-[10px] uppercase tracking-[0.05em]">
-                          {firstName(friendBooking.friendName)}
-                        </span>
-                      );
-                    }
-                    if (slot.bookedBy) {
-                      return slot.bookedByName &&
-                        slot.bookedByName !== "**" &&
-                        slot.bookedByName.trim() !== "" ? (
-                        <span className="flex flex-col items-center gap-0.5">
-                          <span className="h-1.5 w-1.5 rounded-full bg-alert-text/40" />
-                          <span className="max-w-full truncate font-mono text-[10px]">
-                            {firstName(slot.bookedByName)}
-                          </span>
-                        </span>
-                      ) : (
-                        <span className="h-1.5 w-1.5 rounded-full bg-alert-text/40" />
-                      );
-                    }
-                    if (past) return <span>—</span>;
-                    return (
-                      <PlusIcon className="h-3.5 w-3.5 opacity-0 transition-opacity duration-150 ease-snap group-hover:opacity-60" />
+                    </span>
+                  </td>
+                  {schedule.weekDates.map((date, dayIdx) => {
+                    const slot = slotMap.get(`${dayIdx}-${time}`);
+                    const past = isPastDate(date ?? "");
+                    const favorited = !!favoriteMap.get(
+                      `${dayIdx}-${time}-${schedule.courtId}`,
                     );
-                  }
+                    const friendBooking = friendBookingMap.get(
+                      `${dayIdx}-${time}`,
+                    );
+                    const clickable =
+                      !!slot && !past && (slot.isOurs || !slot.bookedBy);
 
-                  function tooltip(): string {
-                    if (!slot || past) return "";
-                    if (slot.isOurs) {
-                      return `Reservado por ${accountName(slot.ourAccountId ?? "")} — clica para cancelar`;
+                    const nowLineTop = rowNowTop;
+
+                    return (
+                      <td
+                        key={`${date}-${time}`}
+                        className="group relative p-0.5"
+                      >
+                        <div
+                          className={`flex min-h-[38px] items-center justify-center rounded-sm px-1 py-2 text-center text-[11px] select-none transition-[background-color,border-color,color] duration-150 ease-snap ${slotClass()} ${clickable ? "cursor-pointer active:scale-[0.96]" : ""}`}
+                          onClick={() =>
+                            clickable &&
+                            slot &&
+                            onSlotClick(slot, schedule.courtId)
+                          }
+                          title={tooltip()}
+                        >
+                          {cellContent()}
+                          {nowLineTop !== null && (
+                            <span
+                              className="pointer-events-none absolute z-10 h-[2px] bg-optic/70 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-ink)_10%,transparent)]"
+                              style={{
+                                top: `${nowLineTop}%`,
+                                left: -2,
+                                right: -2,
+                              }}
+                              aria-hidden="true"
+                            />
+                          )}
+                        </div>
+
+                        {!past && slot && onToggleFavorite && (
+                          <button
+                            type="button"
+                            data-favorited={favorited}
+                            className={`slot-star absolute top-1 right-1 rounded p-0.5 transition-opacity duration-150 ease-snap hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 ${
+                              favorited
+                                ? "opacity-100"
+                                : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
+                            }`}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              onToggleFavorite(
+                                slot,
+                                schedule.courtId,
+                                favorited,
+                              );
+                            }}
+                            title={
+                              favorited
+                                ? "Remover dos favoritos"
+                                : "Adicionar aos favoritos"
+                            }
+                          >
+                            <StarIcon
+                              className={`h-3 w-3 ${favorited ? "text-court" : "text-ink/45 hover:text-court"}`}
+                              filled={favorited}
+                            />
+                          </button>
+                        )}
+                      </td>
+                    );
+
+                    function slotClass(): string {
+                      if (!slot) return "bg-transparent";
+                      if (past) return "bg-ink/[0.04] text-ink/30";
+                      if (slot.isOurs)
+                        return "bg-court font-medium text-cream hover:bg-court-deep";
+                      if (friendBooking)
+                        return "border border-court/50 bg-court/10 font-medium text-court";
+                      if (favorited && !slot.bookedBy)
+                        return "border border-optic bg-optic/25 text-ink";
+                      if (slot.bookedBy)
+                        return "border border-alert-text/10 bg-alert-surface/60 text-alert-text/50";
+                      return "border border-ink/10 bg-field text-ink/70 hover:border-court/40 hover:text-ink";
                     }
-                    if (friendBooking) {
-                      return `Reservado por ${friendBooking.friendName}`;
+
+                    function cellContent(): React.ReactNode {
+                      if (!slot) return null;
+                      if (slot.isOurs) {
+                        return (
+                          <span className="font-mono text-[10px] uppercase tracking-[0.05em] opacity-90">
+                            {firstName(accountName(slot.ourAccountId ?? ""))}
+                          </span>
+                        );
+                      }
+                      if (friendBooking) {
+                        return (
+                          <span className="font-mono text-[10px] uppercase tracking-[0.05em]">
+                            {firstName(friendBooking.friendName)}
+                          </span>
+                        );
+                      }
+                      if (slot.bookedBy) {
+                        return slot.bookedByName &&
+                          slot.bookedByName !== "**" &&
+                          slot.bookedByName.trim() !== "" ? (
+                          <span className="flex flex-col items-center gap-0.5">
+                            <span className="h-1.5 w-1.5 rounded-full bg-alert-text/40" />
+                            <span className="max-w-full truncate font-mono text-[10px]">
+                              {firstName(slot.bookedByName)}
+                            </span>
+                          </span>
+                        ) : (
+                          <span className="h-1.5 w-1.5 rounded-full bg-alert-text/40" />
+                        );
+                      }
+                      if (past) return <span>—</span>;
+                      return (
+                        <PlusIcon className="h-3.5 w-3.5 opacity-0 transition-opacity duration-150 ease-snap group-hover:opacity-60" />
+                      );
                     }
-                    if (slot.bookedBy) {
-                      return `Reservado por ${slot.bookedByName ?? slot.bookedBy}`;
+
+                    function tooltip(): string {
+                      if (!slot || past) return "";
+                      if (slot.isOurs) {
+                        return `Reservado por ${accountName(slot.ourAccountId ?? "")} — clica para cancelar`;
+                      }
+                      if (friendBooking) {
+                        return `Reservado por ${friendBooking.friendName}`;
+                      }
+                      if (slot.bookedBy) {
+                        return `Reservado por ${slot.bookedByName ?? slot.bookedBy}`;
+                      }
+                      if (favorited) return "Favorito — clica para reservar";
+                      return "Clica para reservar";
                     }
-                    if (favorited) return "Favorito — clica para reservar";
-                    return "Clica para reservar";
-                  }
-                })}
-              </tr>
-            ))}
+                  })}
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>
