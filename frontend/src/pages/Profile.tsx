@@ -1,6 +1,20 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import {
+  CheckIcon,
+  DeviceIcon,
+  EyeIcon,
+  EyeOffIcon,
+  PageHeader,
+  SectionHeading,
+  ShieldIcon,
+  SpinnerIcon,
+  TrashIcon,
+  XIcon,
+} from "../components/ui";
+import { Field } from "../components/ui/Field";
+import { Modal } from "../components/ui/Modal";
 import { getMyProfile, updateUsername } from "../features/friends/api";
 import type { UserProfile } from "../features/friends/types";
 import { authClient } from "../lib/auth";
@@ -29,14 +43,6 @@ function getInitials(name: string): string {
     .slice(0, 2);
 }
 
-function formatDate(date: Date): string {
-  return date.toLocaleDateString("pt-PT", {
-    day: "numeric",
-    month: "long",
-    year: "numeric",
-  });
-}
-
 function formatSessionDate(date: Date): string {
   const now = new Date();
   const diffMs = now.getTime() - date.getTime();
@@ -47,262 +53,23 @@ function formatSessionDate(date: Date): string {
       hour: "2-digit",
       minute: "2-digit",
     })}`;
-  } else if (diffDays === 1) {
+  }
+  if (diffDays === 1) {
     return `Ontem às ${date.toLocaleTimeString("pt-PT", {
       hour: "2-digit",
       minute: "2-digit",
     })}`;
-  } else if (diffDays < 7) {
-    return `Há ${diffDays} dias`;
   }
-  return formatDate(date);
+  if (diffDays < 7) return `Há ${diffDays} dias`;
+  return date.toLocaleDateString("pt-PT");
 }
 
-// Icons
-function UserIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"
-      />
-    </svg>
-  );
-}
-
-function ShieldIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z"
-      />
-    </svg>
-  );
-}
-
-function DeviceIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"
-      />
-    </svg>
-  );
-}
-
-function TrashIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"
-      />
-    </svg>
-  );
-}
-
-function CheckIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M5 13l4 4L19 7"
-      />
-    </svg>
-  );
-}
-
-function XIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M6 18L18 6M6 6l12 12"
-      />
-    </svg>
-  );
-}
-
-function EyeIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"
-      />
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"
-      />
-    </svg>
-  );
-}
-
-function EyeOffIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"
-      />
-    </svg>
-  );
-}
-
-function LockIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"
-      />
-    </svg>
-  );
-}
-
-function HouseIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"
-      />
-    </svg>
-  );
-}
-
-function CalendarIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"
-      />
-    </svg>
-  );
-}
-
-function SignOutIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"
-      />
-    </svg>
-  );
-}
-
-function AtIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M16 12a4 4 0 10-8 0 4 4 0 008 0zm0 0v1.5a2.5 2.5 0 005 0V12a9 9 0 10-9 9m4.5-1.206a8.959 8.959 0 01-4.5 1.207"
-      />
-    </svg>
-  );
-}
+// Perfil: identity, editable name + username, default view, password
+// change, active sessions, and the danger zone — same flows, Campo.
 
 export function Profile() {
-  const { user, signOut, refreshUser } = useAuth();
   const navigate = useNavigate();
-
+  const { user, refreshUser, signOut } = useAuth();
   const [name, setName] = useState(user?.name ?? "");
   const [isEditingName, setIsEditingName] = useState(false);
   const [isSavingName, setIsSavingName] = useState(false);
@@ -457,17 +224,14 @@ export function Profile() {
       setPasswordError("Introduz a palavra-passe atual");
       return;
     }
-
     if (!newPassword) {
       setPasswordError("Introduz a nova palavra-passe");
       return;
     }
-
     if (newPassword.length < 8) {
       setPasswordError("A nova palavra-passe deve ter pelo menos 8 caracteres");
       return;
     }
-
     if (newPassword !== confirmPassword) {
       setPasswordError("As palavras-passe não coincidem");
       return;
@@ -558,88 +322,60 @@ export function Profile() {
   }
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-2xl mx-auto">
-      <div>
-        <h1 className="text-white text-2xl font-bold">Perfil</h1>
-        <p className="text-slate-400 text-sm mt-0.5">
-          Gere a tua conta e preferências
-        </p>
+    <div className="mx-auto w-full max-w-2xl space-y-8 px-5 py-6 sm:px-8 sm:py-8">
+      <PageHeader title="Perfil" subtitle="Gere a tua conta e preferências" />
+
+      {/* Identity */}
+      <div className="flex items-center gap-4 rounded-md border border-ink/10 bg-cream px-4 py-4">
+        <span className="flex h-14 w-14 items-center justify-center rounded-full border border-ink/15 bg-field font-mono text-[16px] font-semibold">
+          {getInitials(user.name)}
+        </span>
+        <div className="min-w-0">
+          <p className="truncate font-bold tracking-tight">{user.name}</p>
+          <p className="truncate text-[13px] text-ink/60">{user.email}</p>
+        </div>
       </div>
 
-      {/* User Info Section */}
-      <section className="bg-slate-800 rounded-xl p-5 border border-slate-700/50">
-        <div className="flex items-center gap-4">
-          <div className="w-16 h-16 rounded-xl bg-linear-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-white font-bold text-xl shadow-lg shadow-emerald-900/20">
-            {getInitials(user.name)}
-          </div>
-          <div>
-            <p className="text-white font-semibold text-lg">{user.name}</p>
-            <p className="text-slate-400 text-sm">{user.email}</p>
-          </div>
-        </div>
-      </section>
-
-      {/* Edit Name Section */}
+      {/* Name */}
       <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <UserIcon className="w-4 h-4 text-slate-500" />
-          <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
-            Nome
-          </h2>
-        </div>
-
-        <div className="bg-slate-800 rounded-xl p-4 border border-slate-700/50">
+        <SectionHeading>Nome</SectionHeading>
+        <div className="rounded-md border border-ink/10 bg-cream px-4 py-3.5">
           {isEditingName ? (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                className="w-full bg-slate-900 text-white placeholder-slate-500 rounded-xl px-4 py-2.5 text-sm outline-hidden transition-all duration-200 ring-1 ring-slate-700 focus:ring-2 focus:ring-emerald-500/50"
                 placeholder="O teu nome"
                 autoFocus
+                className="h-11 w-full rounded-md border border-ink/15 bg-field px-3.5 text-[15px] text-ink outline-none transition-colors duration-150 ease-snap placeholder:text-ink/35 focus:border-court focus:ring-2 focus:ring-optic/70"
               />
               {nameError && (
-                <p className="text-rose-400 text-xs">{nameError}</p>
+                <p className="text-[12px] text-alert-text" role="alert">
+                  {nameError}
+                </p>
               )}
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={() => {
                     setIsEditingName(false);
                     setNameError("");
                     setName(user.name);
                   }}
-                  className="flex-1 bg-slate-700 hover:bg-slate-600 text-white rounded-xl py-2.5 text-sm font-medium transition-all duration-200"
+                  className="flex-1 rounded-md border border-ink/15 bg-field py-2 text-[13px] font-medium transition-colors duration-150 ease-snap hover:bg-cream active:scale-[0.98]"
                 >
                   Cancelar
                 </button>
                 <button
+                  type="button"
                   onClick={handleSaveName}
                   disabled={isSavingName}
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/50 text-white rounded-xl py-2.5 text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-md bg-court py-2 text-[13px] font-semibold text-cream transition-[transform,background-color] duration-150 ease-snap hover:bg-court-deep active:scale-[0.98] disabled:opacity-60"
                 >
                   {isSavingName ? (
                     <>
-                      <svg
-                        className="w-4 h-4 animate-spin"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
-                      <span>A guardar...</span>
+                      <SpinnerIcon className="h-4 w-4 animate-spin" />A guardar…
                     </>
                   ) : (
                     "Guardar"
@@ -648,19 +384,20 @@ export function Profile() {
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white text-sm font-medium">{user.name}</p>
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate text-[14px] font-medium">{user.name}</p>
                 {nameSuccess && (
-                  <p className="text-emerald-400 text-xs flex items-center gap-1 mt-1">
-                    <CheckIcon className="w-3 h-3" />
+                  <p className="mt-1 flex items-center gap-1 text-[12px] text-court">
+                    <CheckIcon className="h-3 w-3" />
                     Nome atualizado
                   </p>
                 )}
               </div>
               <button
                 onClick={() => setIsEditingName(true)}
-                className="text-emerald-400 text-sm font-medium hover:text-emerald-300 transition-colors"
+                className="shrink-0 font-mono text-[11px] uppercase tracking-[0.1em] text-court transition-colors duration-150 ease-snap hover:text-court-deep"
+                type="button"
               >
                 Editar
               </button>
@@ -669,72 +406,51 @@ export function Profile() {
         </div>
       </section>
 
-      {/* Username Section */}
+      {/* Username */}
       <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <AtIcon className="w-4 h-4 text-slate-500" />
-          <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
-            Username
-          </h2>
-        </div>
-
-        <div className="bg-slate-800 rounded-xl p-4 border border-slate-700/50">
+        <SectionHeading>Username</SectionHeading>
+        <div className="rounded-md border border-ink/10 bg-cream px-4 py-3.5">
           {isEditingUsername ? (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div>
                 <input
                   type="text"
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
-                  className="w-full bg-slate-900 text-white placeholder-slate-500 rounded-xl px-4 py-2.5 text-sm outline-hidden transition-all duration-200 ring-1 ring-slate-700 focus:ring-2 focus:ring-emerald-500/50"
                   placeholder="username"
                   autoFocus
+                  className="h-11 w-full rounded-md border border-ink/15 bg-field px-3.5 font-mono text-[15px] text-ink outline-none transition-colors duration-150 ease-snap placeholder:text-ink/35 focus:border-court focus:ring-2 focus:ring-optic/70"
                 />
-                <p className="text-slate-500 text-xs mt-1.5">
+                <p className="mt-1.5 text-[12px] text-ink/50">
                   3-20 caracteres. Apenas letras, números, underscores e pontos.
                 </p>
               </div>
               {usernameError && (
-                <p className="text-rose-400 text-xs">{usernameError}</p>
+                <p className="text-[12px] text-alert-text" role="alert">
+                  {usernameError}
+                </p>
               )}
               <div className="flex gap-2">
                 <button
+                  type="button"
                   onClick={() => {
                     setIsEditingUsername(false);
                     setUsernameError("");
                     setUsername(profile?.username ?? "");
                   }}
-                  className="flex-1 bg-slate-700 hover:bg-slate-600 text-white rounded-xl py-2.5 text-sm font-medium transition-all duration-200"
+                  className="flex-1 rounded-md border border-ink/15 bg-field py-2 text-[13px] font-medium transition-colors duration-150 ease-snap hover:bg-cream active:scale-[0.98]"
                 >
                   Cancelar
                 </button>
                 <button
+                  type="button"
                   onClick={handleSaveUsername}
                   disabled={isSavingUsername}
-                  className="flex-1 bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/50 text-white rounded-xl py-2.5 text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2"
+                  className="flex flex-1 items-center justify-center gap-2 rounded-md bg-court py-2 text-[13px] font-semibold text-cream transition-[transform,background-color] duration-150 ease-snap hover:bg-court-deep active:scale-[0.98] disabled:opacity-60"
                 >
                   {isSavingUsername ? (
                     <>
-                      <svg
-                        className="w-4 h-4 animate-spin"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
-                      <span>A guardar...</span>
+                      <SpinnerIcon className="h-4 w-4 animate-spin" />A guardar…
                     </>
                   ) : (
                     "Guardar"
@@ -743,21 +459,22 @@ export function Profile() {
               </div>
             </div>
           ) : (
-            <div className="flex items-center justify-between">
-              <div>
-                <p className="text-white text-sm font-medium">
+            <div className="flex items-center justify-between gap-3">
+              <div className="min-w-0">
+                <p className="truncate font-mono text-[14px] font-medium">
                   @{profile?.username ?? username}
                 </p>
                 {usernameSuccess && (
-                  <p className="text-emerald-400 text-xs flex items-center gap-1 mt-1">
-                    <CheckIcon className="w-3 h-3" />
+                  <p className="mt-1 flex items-center gap-1 text-[12px] text-court">
+                    <CheckIcon className="h-3 w-3" />
                     Username atualizado
                   </p>
                 )}
               </div>
               <button
                 onClick={() => setIsEditingUsername(true)}
-                className="text-emerald-400 text-sm font-medium hover:text-emerald-300 transition-colors"
+                className="shrink-0 font-mono text-[11px] uppercase tracking-[0.1em] text-court transition-colors duration-150 ease-snap hover:text-court-deep"
+                type="button"
               >
                 Editar
               </button>
@@ -766,253 +483,209 @@ export function Profile() {
         </div>
       </section>
 
-      {/* Preferences Section */}
+      {/* Preferences */}
       <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <HouseIcon className="w-4 h-4 text-slate-500" />
-          <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
-            Preferências
-          </h2>
-        </div>
-
-        <div className="bg-slate-800 rounded-xl p-4 border border-slate-700/50">
-          <p className="text-slate-400 text-xs mb-3">
+        <SectionHeading>Preferências</SectionHeading>
+        <div className="rounded-md border border-ink/10 bg-cream px-4 py-3.5">
+          <p className="mb-3 text-[13px] text-ink/60">
             Página inicial após iniciar sessão
           </p>
-          <div className="flex gap-2">
-            <button
-              onClick={() => handleDefaultViewChange("dashboard")}
-              className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-all duration-200 ${
-                defaultView === "dashboard"
-                  ? "bg-emerald-600 text-white"
-                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
-              }`}
-            >
-              <HouseIcon className="w-4 h-4" />
-              Dashboard
-            </button>
-            <button
-              onClick={() => handleDefaultViewChange("schedule")}
-              className={`flex-1 flex items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-medium transition-all duration-200 ${
-                defaultView === "schedule"
-                  ? "bg-emerald-600 text-white"
-                  : "bg-slate-700 text-slate-300 hover:bg-slate-600"
-              }`}
-            >
-              <CalendarIcon className="w-4 h-4" />
-              Campos
-            </button>
+          <div
+            className="inline-flex overflow-hidden rounded-md border border-ink/15 bg-field"
+            role="tablist"
+            aria-label="Página inicial"
+          >
+            {(
+              [
+                { id: "dashboard", label: "Dashboard" },
+                { id: "schedule", label: "Campos" },
+              ] as const
+            ).map((view) => (
+              <button
+                key={view.id}
+                type="button"
+                role="tab"
+                aria-selected={defaultView === view.id}
+                onClick={() => handleDefaultViewChange(view.id)}
+                className={`px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors duration-150 ease-snap active:scale-[0.98] ${
+                  defaultView === view.id
+                    ? "bg-court text-cream"
+                    : "text-ink/60 hover:bg-ink/5 hover:text-ink"
+                }`}
+              >
+                {view.label}
+              </button>
+            ))}
           </div>
         </div>
       </section>
 
-      {/* Change Password Section */}
+      {/* Change password */}
       <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <LockIcon className="w-4 h-4 text-slate-500" />
-          <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
-            Alterar Palavra-passe
-          </h2>
-        </div>
-
-        <div className="bg-slate-800 rounded-xl p-4 border border-slate-700/50 space-y-4">
-          <div>
-            <label className="block text-slate-400 text-xs mb-1.5">
-              Palavra-passe Atual
-            </label>
-            <div className="relative">
-              <input
-                type={showCurrentPassword ? "text" : "password"}
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                className="w-full bg-slate-900 text-white placeholder-slate-500 rounded-xl pl-10 pr-10 py-2.5 text-sm outline-hidden transition-all duration-200 ring-1 ring-slate-700 focus:ring-2 focus:ring-emerald-500/50"
-                placeholder="••••••••"
-              />
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
-                <LockIcon className="w-4 h-4" />
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowCurrentPassword(!showCurrentPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
-              >
-                {showCurrentPassword ? (
-                  <EyeOffIcon className="w-4 h-4" />
-                ) : (
-                  <EyeIcon className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-slate-400 text-xs mb-1.5">
-              Nova Palavra-passe
-            </label>
-            <div className="relative">
-              <input
-                type={showNewPassword ? "text" : "password"}
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                className="w-full bg-slate-900 text-white placeholder-slate-500 rounded-xl pl-10 pr-10 py-2.5 text-sm outline-hidden transition-all duration-200 ring-1 ring-slate-700 focus:ring-2 focus:ring-emerald-500/50"
-                placeholder="Mínimo 8 caracteres"
-              />
-              <div className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500">
-                <LockIcon className="w-4 h-4" />
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowNewPassword(!showNewPassword)}
-                className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors"
-              >
-                {showNewPassword ? (
-                  <EyeOffIcon className="w-4 h-4" />
-                ) : (
-                  <EyeIcon className="w-4 h-4" />
-                )}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <label className="block text-slate-400 text-xs mb-1.5">
-              Confirmar Nova Palavra-passe
-            </label>
-            <input
-              type="password"
-              value={confirmPassword}
-              onChange={(e) => setConfirmPassword(e.target.value)}
-              className="w-full bg-slate-900 text-white placeholder-slate-500 rounded-xl px-4 py-2.5 text-sm outline-hidden transition-all duration-200 ring-1 ring-slate-700 focus:ring-2 focus:ring-emerald-500/50"
+        <SectionHeading>Alterar palavra-passe</SectionHeading>
+        <div className="space-y-4 rounded-md border border-ink/10 bg-cream px-4 py-4">
+          <div className="relative">
+            <Field
+              id="current-password"
+              label="Palavra-passe atual"
+              type={showCurrentPassword ? "text" : "password"}
               placeholder="••••••••"
+              value={currentPassword}
+              onChange={setCurrentPassword}
             />
+            <button
+              type="button"
+              onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+              className="absolute top-[30px] right-2 flex h-8 w-8 items-center justify-center rounded text-ink/50 transition-colors duration-150 ease-snap hover:text-ink"
+              aria-label={
+                showCurrentPassword
+                  ? "Esconder palavra-passe"
+                  : "Mostrar palavra-passe"
+              }
+            >
+              {showCurrentPassword ? (
+                <EyeOffIcon className="h-4 w-4" />
+              ) : (
+                <EyeIcon className="h-4 w-4" />
+              )}
+            </button>
           </div>
 
-          <label className="flex items-center gap-2 cursor-pointer">
+          <div className="relative">
+            <Field
+              id="new-password"
+              label="Nova palavra-passe"
+              type={showNewPassword ? "text" : "password"}
+              placeholder="Mínimo 8 caracteres"
+              value={newPassword}
+              onChange={setNewPassword}
+            />
+            <button
+              type="button"
+              onClick={() => setShowNewPassword(!showNewPassword)}
+              className="absolute top-[30px] right-2 flex h-8 w-8 items-center justify-center rounded text-ink/50 transition-colors duration-150 ease-snap hover:text-ink"
+              aria-label={
+                showNewPassword
+                  ? "Esconder palavra-passe"
+                  : "Mostrar palavra-passe"
+              }
+            >
+              {showNewPassword ? (
+                <EyeOffIcon className="h-4 w-4" />
+              ) : (
+                <EyeIcon className="h-4 w-4" />
+              )}
+            </button>
+          </div>
+
+          <Field
+            id="confirm-password"
+            label="Confirmar nova palavra-passe"
+            type="password"
+            placeholder="••••••••"
+            value={confirmPassword}
+            onChange={setConfirmPassword}
+          />
+
+          <label className="flex cursor-pointer items-center gap-2">
             <input
               type="checkbox"
               checked={revokeOnPasswordChange}
               onChange={(e) => setRevokeOnPasswordChange(e.target.checked)}
-              className="w-4 h-4 rounded-sm bg-slate-700 border-slate-600 text-emerald-600 focus:ring-emerald-500/50 focus:ring-offset-slate-800"
+              className="h-4 w-4 rounded-sm accent-[var(--color-court)]"
             />
-            <span className="text-slate-300 text-sm">
+            <span className="text-[13px]">
               Terminar todas as outras sessões
             </span>
           </label>
 
           {passwordError && (
-            <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 flex items-center gap-2">
-              <XIcon className="w-4 h-4 text-rose-400 shrink-0" />
-              <p className="text-rose-400 text-xs">{passwordError}</p>
-            </div>
+            <p className="text-[12px] text-alert-text" role="alert">
+              {passwordError}
+            </p>
           )}
-
           {passwordSuccess && (
-            <div className="bg-emerald-500/10 border border-emerald-500/30 rounded-xl p-3 flex items-center gap-2">
-              <CheckIcon className="w-4 h-4 text-emerald-400 shrink-0" />
-              <p className="text-emerald-400 text-xs">
-                Palavra-passe alterada com sucesso
-              </p>
-            </div>
+            <p className="flex items-center gap-1 text-[12px] text-court">
+              <CheckIcon className="h-3 w-3" />
+              Palavra-passe alterada com sucesso
+            </p>
           )}
 
           <button
+            type="button"
             onClick={handleChangePassword}
             disabled={isChangingPassword}
-            className="w-full bg-emerald-600 hover:bg-emerald-500 disabled:bg-emerald-600/50 text-white rounded-xl py-2.5 text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2"
+            className="flex w-full items-center justify-center gap-2 rounded-md bg-court py-2.5 text-[14px] font-semibold text-cream transition-[transform,background-color] duration-150 ease-snap hover:bg-court-deep active:scale-[0.98] disabled:opacity-60"
           >
             {isChangingPassword ? (
               <>
-                <svg
-                  className="w-4 h-4 animate-spin"
-                  fill="none"
-                  viewBox="0 0 24 24"
-                >
-                  <circle
-                    className="opacity-25"
-                    cx="12"
-                    cy="12"
-                    r="10"
-                    stroke="currentColor"
-                    strokeWidth="4"
-                  />
-                  <path
-                    className="opacity-75"
-                    fill="currentColor"
-                    d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                  />
-                </svg>
-                <span>A alterar...</span>
+                <SpinnerIcon className="h-4 w-4 animate-spin" />A alterar…
               </>
             ) : (
-              "Alterar Palavra-passe"
+              "Alterar palavra-passe"
             )}
           </button>
         </div>
       </section>
 
-      {/* Active Sessions Section */}
+      {/* Sessions */}
       <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <DeviceIcon className="w-4 h-4 text-slate-500" />
-            <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
-              Sessões Ativas
-            </h2>
-          </div>
-          {sessions.length > 1 && (
-            <button
-              onClick={handleRevokeOtherSessions}
-              disabled={isRevokingAll}
-              className="text-rose-400 text-xs font-medium hover:text-rose-300 transition-colors flex items-center gap-1"
-            >
-              <SignOutIcon className="w-3 h-3" />
-              {isRevokingAll ? "A terminar..." : "Terminar outras"}
-            </button>
-          )}
-        </div>
+        <SectionHeading
+          action={
+            sessions.length > 1 ? (
+              <button
+                onClick={handleRevokeOtherSessions}
+                disabled={isRevokingAll}
+                className="font-mono text-[11px] uppercase tracking-[0.1em] text-alert-text transition-colors duration-150 ease-snap hover:opacity-80 disabled:opacity-50"
+                type="button"
+              >
+                {isRevokingAll ? "A terminar…" : "Terminar outras"}
+              </button>
+            ) : undefined
+          }
+        >
+          Sessões ativas
+        </SectionHeading>
 
-        <div className="bg-slate-800 rounded-xl border border-slate-700/50 overflow-hidden">
+        <div className="overflow-hidden rounded-md border border-ink/10 bg-cream">
           {isLoadingSessions ? (
-            <div className="p-4 space-y-3">
+            <div className="space-y-3 px-4 py-4">
               {[1, 2].map((i) => (
-                <div
-                  key={i}
-                  className="h-16 bg-slate-700/50 rounded-lg shimmer"
-                />
+                <div key={i} className="campo-pulse h-12 rounded-sm" />
               ))}
             </div>
           ) : sessions.length === 0 ? (
-            <div className="p-8 text-center">
-              <DeviceIcon className="w-8 h-8 text-slate-600 mx-auto mb-2" />
-              <p className="text-slate-400 text-sm">Nenhuma sessão ativa</p>
+            <div className="px-4 py-8 text-center">
+              <DeviceIcon className="mx-auto mb-2 h-6 w-6 text-ink/30" />
+              <p className="text-[13px] text-ink/50">Nenhuma sessão ativa</p>
             </div>
           ) : (
-            <div className="divide-y divide-slate-700/50">
+            <div className="divide-y divide-ink/10">
               {sessions.map((session) => (
                 <div
                   key={session.id}
-                  className="p-4 flex items-center justify-between"
+                  className="flex items-center justify-between gap-3 px-4 py-3.5"
                 >
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-10 h-10 rounded-lg bg-slate-700/50 flex items-center justify-center shrink-0">
-                      <DeviceIcon className="w-5 h-5 text-slate-400" />
-                    </div>
+                  <div className="flex min-w-0 items-center gap-3">
+                    <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md border border-ink/10 bg-field">
+                      <DeviceIcon className="h-4 w-4 text-ink/50" />
+                    </span>
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
-                        <p className="text-white text-sm font-medium truncate">
+                        <p className="truncate text-[13px] font-medium">
                           {session.userAgent
                             ? getDeviceDisplayName(session.userAgent)
-                            : "Dispositivo Desconhecido"}
+                            : "Dispositivo desconhecido"}
                         </p>
                         {session.isCurrent && (
-                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-medium shrink-0">
+                          <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.08em] text-court">
                             Atual
                           </span>
                         )}
                       </div>
-                      <p className="text-slate-500 text-xs truncate">
+                      <p className="truncate font-mono text-[11px] text-ink/45">
                         {formatSessionDate(session.createdAt)}
-                        {session.ipAddress && ` • ${session.ipAddress}`}
+                        {session.ipAddress && ` · ${session.ipAddress}`}
                       </p>
                     </div>
                   </div>
@@ -1020,28 +693,11 @@ export function Profile() {
                     <button
                       onClick={() => handleRevokeSession(session.token)}
                       disabled={revokingSessionId === session.token}
-                      className="text-slate-400 hover:text-rose-400 text-xs font-medium transition-colors shrink-0 ml-2"
+                      className="shrink-0 font-mono text-[11px] uppercase tracking-[0.08em] text-ink/50 transition-colors duration-150 ease-snap hover:text-alert-text disabled:opacity-50"
+                      type="button"
                     >
                       {revokingSessionId === session.token ? (
-                        <svg
-                          className="w-4 h-4 animate-spin"
-                          fill="none"
-                          viewBox="0 0 24 24"
-                        >
-                          <circle
-                            className="opacity-25"
-                            cx="12"
-                            cy="12"
-                            r="10"
-                            stroke="currentColor"
-                            strokeWidth="4"
-                          />
-                          <path
-                            className="opacity-75"
-                            fill="currentColor"
-                            d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                          />
-                        </svg>
+                        <SpinnerIcon className="h-4 w-4 animate-spin" />
                       ) : (
                         "Terminar"
                       )}
@@ -1054,119 +710,94 @@ export function Profile() {
         </div>
       </section>
 
-      {/* Danger Zone Section */}
+      {/* Danger zone */}
       <section className="space-y-3">
-        <div className="flex items-center gap-2">
-          <ShieldIcon className="w-4 h-4 text-rose-500" />
-          <h2 className="text-rose-400 text-sm font-semibold uppercase tracking-wider">
-            Zona de Perigo
-          </h2>
-        </div>
-
-        <div className="bg-slate-800 rounded-xl p-4 border border-rose-500/20">
-          <div className="flex items-center justify-between">
-            <div>
-              <p className="text-white text-sm font-medium">Eliminar Conta</p>
-              <p className="text-slate-400 text-xs mt-0.5">
-                Esta ação é irreversível. Todos os dados serão eliminados.
-              </p>
-            </div>
-            <button
-              onClick={() => setShowDeleteModal(true)}
-              className="bg-rose-600/20 hover:bg-rose-600/30 text-rose-400 rounded-xl px-4 py-2 text-sm font-medium transition-all duration-200 flex items-center gap-2 border border-rose-500/30"
-            >
-              <TrashIcon className="w-4 h-4" />
-              Eliminar
-            </button>
+        <SectionHeading>
+          <span className="flex items-center gap-2 text-alert-text">
+            <ShieldIcon className="h-3.5 w-3.5" />
+            Zona de perigo
+          </span>
+        </SectionHeading>
+        <div className="flex items-center justify-between gap-3 rounded-md border border-alert-text/20 bg-alert-surface px-4 py-3.5">
+          <div className="min-w-0">
+            <p className="text-[14px] font-medium">Eliminar conta</p>
+            <p className="mt-0.5 text-[12px] text-ink/50">
+              Esta ação é irreversível. Todos os dados serão eliminados.
+            </p>
           </div>
+          <button
+            onClick={() => setShowDeleteModal(true)}
+            className="flex shrink-0 items-center gap-2 rounded-md border border-alert-text/30 bg-field px-4 py-2 text-[13px] font-medium text-alert-text transition-colors duration-150 ease-snap hover:bg-cream active:scale-[0.98]"
+            type="button"
+          >
+            <TrashIcon className="h-4 w-4" />
+            Eliminar
+          </button>
         </div>
       </section>
 
-      {/* Delete Account Modal */}
+      {/* Delete account modal */}
       {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
-          <div
-            className="absolute inset-0 bg-black/70 backdrop-blur-xs"
-            onClick={() => {
-              setShowDeleteModal(false);
-              setDeletePassword("");
-              setDeleteError("");
-            }}
+        <Modal
+          title="Eliminar conta"
+          onClose={() => {
+            setShowDeleteModal(false);
+            setDeletePassword("");
+            setDeleteError("");
+          }}
+          locked={isDeleting}
+        >
+          <p className="text-[13px] leading-relaxed text-ink/70">
+            Para confirmar, introduz a tua palavra-passe.
+          </p>
+
+          <input
+            type="password"
+            value={deletePassword}
+            onChange={(e) => setDeletePassword(e.target.value)}
+            placeholder="Palavra-passe"
+            className="h-11 w-full rounded-md border border-ink/15 bg-field px-3.5 text-[15px] text-ink outline-none transition-colors duration-150 ease-snap placeholder:text-ink/35 focus:border-alert-text focus:ring-2 focus:ring-alert-text/30"
           />
-          <div className="relative bg-slate-800 rounded-2xl shadow-2xl shadow-black/50 w-full max-w-sm p-6 scale-in border border-slate-700/50">
-            <div className="text-center mb-6">
-              <div className="w-14 h-14 rounded-2xl bg-rose-500/10 flex items-center justify-center mx-auto mb-4 border border-rose-500/20">
-                <TrashIcon className="w-7 h-7 text-rose-400" />
-              </div>
-              <h2 className="text-white text-xl font-bold">Eliminar Conta</h2>
-              <p className="text-slate-400 text-sm mt-2">
-                Para confirmar, introduz a tua palavra-passe.
-              </p>
-            </div>
 
-            <div className="space-y-4">
-              <input
-                type="password"
-                value={deletePassword}
-                onChange={(e) => setDeletePassword(e.target.value)}
-                className="w-full bg-slate-900 text-white placeholder-slate-500 rounded-xl px-4 py-2.5 text-sm outline-hidden transition-all duration-200 ring-1 ring-slate-700 focus:ring-2 focus:ring-rose-500/50"
-                placeholder="Palavra-passe"
-              />
+          {deleteError && (
+            <p
+              className="flex items-center gap-1.5 text-[12px] text-alert-text"
+              role="alert"
+            >
+              <XIcon className="h-3.5 w-3.5" />
+              {deleteError}
+            </p>
+          )}
 
-              {deleteError && (
-                <div className="bg-rose-500/10 border border-rose-500/30 rounded-xl p-3 flex items-center gap-2">
-                  <XIcon className="w-4 h-4 text-rose-400 shrink-0" />
-                  <p className="text-rose-400 text-xs">{deleteError}</p>
-                </div>
+          <div className="flex gap-3">
+            <button
+              type="button"
+              onClick={() => {
+                setShowDeleteModal(false);
+                setDeletePassword("");
+                setDeleteError("");
+              }}
+              disabled={isDeleting}
+              className="flex-1 rounded-md border border-ink/15 bg-field py-2.5 text-[14px] font-medium transition-colors duration-150 ease-snap hover:bg-cream disabled:opacity-60"
+            >
+              Cancelar
+            </button>
+            <button
+              type="button"
+              onClick={handleDeleteAccount}
+              disabled={isDeleting}
+              className="flex flex-1 items-center justify-center gap-2 rounded-md bg-alert-text py-2.5 text-[14px] font-semibold text-cream transition-[transform,opacity] duration-150 ease-snap active:scale-[0.98] disabled:opacity-60"
+            >
+              {isDeleting ? (
+                <>
+                  <SpinnerIcon className="h-4 w-4 animate-spin" />A eliminar…
+                </>
+              ) : (
+                "Eliminar conta"
               )}
-
-              <div className="flex gap-3 pt-2">
-                <button
-                  onClick={() => {
-                    setShowDeleteModal(false);
-                    setDeletePassword("");
-                    setDeleteError("");
-                  }}
-                  className="flex-1 bg-slate-700 hover:bg-slate-600 text-white rounded-xl py-2.5 text-sm font-medium transition-all duration-200"
-                >
-                  Cancelar
-                </button>
-                <button
-                  onClick={handleDeleteAccount}
-                  disabled={isDeleting}
-                  className="flex-1 bg-rose-600 hover:bg-rose-500 disabled:bg-rose-600/50 text-white rounded-xl py-2.5 text-sm font-semibold transition-all duration-200 flex items-center justify-center gap-2"
-                >
-                  {isDeleting ? (
-                    <>
-                      <svg
-                        className="w-4 h-4 animate-spin"
-                        fill="none"
-                        viewBox="0 0 24 24"
-                      >
-                        <circle
-                          className="opacity-25"
-                          cx="12"
-                          cy="12"
-                          r="10"
-                          stroke="currentColor"
-                          strokeWidth="4"
-                        />
-                        <path
-                          className="opacity-75"
-                          fill="currentColor"
-                          d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-                        />
-                      </svg>
-                      <span>A eliminar...</span>
-                    </>
-                  ) : (
-                    "Eliminar Conta"
-                  )}
-                </button>
-              </div>
-            </div>
+            </button>
           </div>
-        </div>
+        </Modal>
       )}
     </div>
   );

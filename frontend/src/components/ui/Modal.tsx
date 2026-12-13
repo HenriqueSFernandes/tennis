@@ -10,6 +10,8 @@ interface ModalProps {
   onClose: () => void;
   /** false while a request is in flight — blocks Escape/scrim dismissal */
   locked?: boolean;
+  /** wider variant for multi-step dialogs */
+  wide?: boolean;
   children: React.ReactNode;
 }
 
@@ -17,6 +19,7 @@ export function Modal({
   title,
   onClose,
   locked = false,
+  wide = false,
   children,
 }: ModalProps) {
   useEffect(() => {
@@ -45,7 +48,7 @@ export function Modal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="scale-in relative w-full max-w-sm rounded-md border border-ink/10 bg-cream p-6 shadow-xl shadow-ink/10"
+        className={`scale-in relative w-full rounded-md border border-ink/10 bg-cream p-6 shadow-xl shadow-ink/10 ${wide ? "max-w-lg" : "max-w-sm"}`}
       >
         <h2 className="text-lg font-bold tracking-tight">{title}</h2>
         <div className="mt-5 space-y-5">{children}</div>
