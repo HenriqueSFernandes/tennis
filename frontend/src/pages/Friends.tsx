@@ -138,7 +138,7 @@ export function Friends() {
   const showBookings = profile?.showBookingsToFriends ?? false;
 
   return (
-    <div className="mx-auto w-full max-w-2xl space-y-8 px-5 py-6 sm:px-8 sm:py-8">
+    <div className="mx-auto w-full max-w-3xl space-y-8 px-5 py-6 sm:px-8 sm:py-8">
       <PageHeader
         title="Amigos"
         subtitle={

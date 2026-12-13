@@ -34,6 +34,11 @@ else is ink/court.
 - Structure comes from **1px hairlines** (`border-ink/10`), never shadows.
   Shadows are for nothing on this page; depth comes from cream vs paper.
 - Asymmetric two-column compositions over centering. Generous margins.
+- **One content column.** Every interior page uses the same centered
+  `max-w-3xl` (768px) column with identical padding (`px-5 sm:px-8`).
+  Pages must never change width when navigating — a column that grows
+  or shrinks per page breaks immersion. (The auth pages keep their own
+  full-height two-column layout.)
 - Grid strips with `gap-px` + `bg-ink/10` read as chalk court lines.
 
 ## Motion
