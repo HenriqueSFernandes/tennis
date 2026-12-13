@@ -9,8 +9,8 @@ import {
   addFavorite as apiAddFavorite,
   bulkBook as apiBulkBook,
   deleteFavorite as apiDeleteFavorite,
-  getFavorites,
   updateFavorite as apiUpdateFavorite,
+  getFavorites,
 } from "../api";
 
 export function useFavorites() {

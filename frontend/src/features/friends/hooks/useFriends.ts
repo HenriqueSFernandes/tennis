@@ -2,18 +2,18 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../AuthContext";
 import {
   acceptFriendRequest as apiAccept,
-  getFriendBookings,
-  getFriends,
-  getFriendsBookings,
-  getIncomingRequests,
-  getMyProfile,
-  getOutgoingRequests,
   rejectFriendRequest as apiReject,
   removeFriend as apiRemove,
   searchFriends as apiSearch,
   sendFriendRequest as apiSend,
   updatePrivacy as apiUpdatePrivacy,
   updateUsername as apiUpdateUsername,
+  getFriendBookings,
+  getFriends,
+  getFriendsBookings,
+  getIncomingRequests,
+  getMyProfile,
+  getOutgoingRequests,
 } from "../api";
 
 const FRIENDS_STALE = 60_000;

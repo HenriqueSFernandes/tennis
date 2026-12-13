@@ -107,8 +107,8 @@ export function DraggableBall() {
     const letterRects: Collider[] = [];
     if (heading) {
       const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
-      let textNode: Text | null;
-      while ((textNode = walker.nextNode() as Text | null)) {
+      let textNode = walker.nextNode() as Text | null;
+      while (textNode) {
         for (let i = 0; i < textNode.length; i++) {
           if (textNode.data[i] === " " || textNode.data[i] === "\n") continue;
           const range = document.createRange();
@@ -120,6 +120,7 @@ export function DraggableBall() {
           }
           range.detach();
         }
+        textNode = walker.nextNode() as Text | null;
       }
     }
 
@@ -341,7 +342,11 @@ export function DraggableBall() {
 
     d.points.push({ x: e.clientX, y: e.clientY, t: performance.now() });
     const cutoff = performance.now() - VELOCITY_WINDOW_MS;
-    while (d.points.length > 2 && d.points[0]!.t < cutoff) d.points.shift();
+    while (d.points.length > 2) {
+      const oldest = d.points[0];
+      if (!oldest || oldest.t >= cutoff) break;
+      d.points.shift();
+    }
     lastInteract.current = performance.now();
   }
 
@@ -359,12 +364,14 @@ export function DraggableBall() {
     const heldStillMs =
       performance.now() - (d.points[d.points.length - 1]?.t ?? 0);
     if (d.points.length >= 2 && heldStillMs <= 50) {
-      const first = d.points[0]!;
-      const last = d.points[d.points.length - 1]!;
-      const dt = (last.t - first.t) / 1000;
-      if (dt > 0.016) {
-        vx = (last.x - first.x) / dt;
-        vy = (last.y - first.y) / dt;
+      const first = d.points[0];
+      const last = d.points[d.points.length - 1];
+      if (first && last) {
+        const dt = (last.t - first.t) / 1000;
+        if (dt > 0.016) {
+          vx = (last.x - first.x) / dt;
+          vy = (last.y - first.y) / dt;
+        }
       }
     }
     const speed = Math.hypot(vx, vy);

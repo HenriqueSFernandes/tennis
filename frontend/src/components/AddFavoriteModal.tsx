@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DAY_NAMES } from "../core/utils";
 import type { AccountSummary, ScheduleSlot } from "../types";
-import { AlertIcon, CheckIcon, SpinnerIcon, StarIcon } from "./ui";
+import { AlertIcon, SpinnerIcon, StarIcon } from "./ui";
 import { AccountPicker } from "./ui/AccountPicker";
 import { DetailRow, Modal } from "./ui/Modal";
 

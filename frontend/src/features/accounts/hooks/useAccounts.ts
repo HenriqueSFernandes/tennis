@@ -4,8 +4,8 @@ import type { AddAccountRequest, UpdateAccountRequest } from "../../../types";
 import {
   addAccount as apiAddAccount,
   deleteAccount as apiDeleteAccount,
-  getAccounts,
   updateAccount as apiUpdateAccount,
+  getAccounts,
 } from "../api";
 
 // Linked riotinto.pt accounts. Schedule embeds account names, so any
