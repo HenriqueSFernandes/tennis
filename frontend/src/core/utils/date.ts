@@ -1,3 +1,26 @@
+// Date helpers. Dates travel as "DD-MM-YYYY" strings, day indexes are
+// 0 = Monday … 6 = Sunday.
+
+export const DAY_NAMES = [
+  "Segunda",
+  "Terça",
+  "Quarta",
+  "Quinta",
+  "Sexta",
+  "Sábado",
+  "Domingo",
+] as const;
+
+export const DAY_SHORT = [
+  "Seg",
+  "Ter",
+  "Qua",
+  "Qui",
+  "Sex",
+  "Sáb",
+  "Dom",
+] as const;
+
 // Date utilities
 
 export function isDateToday(dateStr: string): boolean {

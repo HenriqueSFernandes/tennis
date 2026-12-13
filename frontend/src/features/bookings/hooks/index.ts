@@ -1,1 +1,1 @@
-export { useBookings } from "./useBookings";
+export { useBookingMutations } from "./useBookings";

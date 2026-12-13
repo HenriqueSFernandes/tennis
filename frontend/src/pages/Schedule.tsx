@@ -1,52 +1,60 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
 import { useLocation, useSearchParams } from "react-router-dom";
-import {
-  addFavorite,
-  book,
-  cancelBook,
-  deleteFavorite,
-  getFavorites,
-} from "../api";
 import { AddFavoriteModal } from "../components/AddFavoriteModal";
 import { BookingModal, CancelModal } from "../components/BookingModal";
 import { CourtGrid } from "../components/CourtGrid";
-import { useDataCache } from "../DataCacheContext";
-import { getFriendsBookings } from "../features/friends/api";
-import type {
-  AccountSummary,
-  Favorite,
-  FriendBooking,
-  ScheduleResponse,
-  ScheduleSlot,
-} from "../types";
+import {
+  CourtGridSkeleton,
+  PageHeader,
+  RefreshIcon,
+  SectionHeading,
+} from "../components/ui";
+import { useAccounts } from "../features/accounts/hooks";
+import { useBookingMutations } from "../features/bookings/hooks";
+import {
+  useFavoriteMutations,
+  useFavorites,
+} from "../features/favorites/hooks";
+import { useFriendsWeekBookings } from "../features/friends/hooks";
+import { useSchedule } from "../features/schedule/hooks";
+import type { ScheduleSlot } from "../types";
 
-const WEEK_LABELS = ["Esta semana", "Próxima semana"];
+const WEEK_LABELS = ["Esta semana", "Próxima semana"] as const;
 const FRIEND_TOGGLE_KEY = "rio-tinto-show-friend-bookings";
 
 export function Schedule() {
   const location = useLocation();
   const [searchParams] = useSearchParams();
-  const { getSchedule, getAccounts, invalidate, refresh, staleKeys } =
-    useDataCache();
+  const queryClient = useQueryClient();
   const [weekOffset, setWeekOffset] = useState(() => {
     const weekParam = searchParams.get("week");
     return weekParam ? parseInt(weekParam, 10) : 0;
   });
-  const [schedule, setSchedule] = useState<ScheduleResponse | null>(null);
-  const [accounts, setAccounts] = useState<AccountSummary[]>([]);
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+
+  const scheduleQuery = useSchedule(weekOffset);
+  const schedule = scheduleQuery.data ?? null;
+  const loading = scheduleQuery.isPending;
+  const error = scheduleQuery.error?.message ?? "";
+  const { accounts } = useAccounts();
+  const favoritesQuery = useFavorites();
+  const favorites = favoritesQuery.data ?? [];
+  const { book, cancelBook } = useBookingMutations();
+  const { addFavorite, deleteFavorite } = useFavoriteMutations();
+
   const [weekDirection, setWeekDirection] = useState<"next" | "prev" | null>(
     null,
   );
 
   const [showFriendBookings, setShowFriendBookings] = useState(() => {
-    const saved = localStorage.getItem(FRIEND_TOGGLE_KEY);
-    return saved === "true";
+    return localStorage.getItem(FRIEND_TOGGLE_KEY) === "true";
   });
-  const [friendBookings, setFriendBookings] = useState<FriendBooking[]>([]);
-  const [loadingFriends, setLoadingFriends] = useState(false);
+  const friendsBookingsQuery = useFriendsWeekBookings(
+    weekOffset,
+    showFriendBookings,
+  );
+  const friendBookings = friendsBookingsQuery.data ?? [];
+  const loadingFriends = showFriendBookings && friendsBookingsQuery.isPending;
 
   // Modal state
   const [bookSlot, setBookSlot] = useState<ScheduleSlot | null>(null);
@@ -63,50 +71,6 @@ export function Schedule() {
     null,
   );
 
-  const loadData = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const [s, a, f] = await Promise.all([
-        getSchedule(weekOffset),
-        getAccounts(),
-        getFavorites(),
-      ]);
-      setSchedule(s);
-      setAccounts(a);
-      setFavorites(f);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao carregar horário");
-    } finally {
-      setLoading(false);
-    }
-  }, [weekOffset, getSchedule, getAccounts]);
-
-  useEffect(() => {
-    loadData();
-  }, [loadData]);
-
-  useEffect(() => {
-    if (!showFriendBookings) {
-      setFriendBookings([]);
-      return;
-    }
-
-    async function loadFriendBookings() {
-      setLoadingFriends(true);
-      try {
-        const bookings = await getFriendsBookings(weekOffset);
-        setFriendBookings(bookings);
-      } catch (e) {
-        console.error("Failed to load friend bookings:", e);
-      } finally {
-        setLoadingFriends(false);
-      }
-    }
-
-    loadFriendBookings();
-  }, [showFriendBookings, weekOffset]);
-
   useEffect(() => {
     if (weekDirection) {
       const timer = setTimeout(() => setWeekDirection(null), 250);
@@ -114,9 +78,10 @@ export function Schedule() {
     }
   }, [weekDirection]);
 
-  // Handle preselected slot from navigation (e.g., from favorites)
+  // Preselected slot from navigation (e.g. from favorites) opens the
+  // booking dialog directly.
   useEffect(() => {
-    if (!schedule || loading) return;
+    if (!schedule || !scheduleQuery.isSuccess) return;
     const state = location.state as {
       preselectedSlot?: {
         courtId: number;
@@ -129,9 +94,7 @@ export function Schedule() {
 
     const { courtId, dayOfWeek, time, accountId } = state.preselectedSlot;
     const court = schedule.courts.find((c) => c.courtId === courtId);
-    if (!court) return;
-
-    const slot = court.slots.find(
+    const slot = court?.slots.find(
       (s) => s.dayIndex === dayOfWeek && s.time === time,
     );
     if (!slot) return;
@@ -139,31 +102,19 @@ export function Schedule() {
     // Clear the location state to prevent re-opening on re-renders
     window.history.replaceState({}, "");
 
-    // Open booking modal if slot is available
     if (!slot.isOurs && !slot.bookedBy) {
       setBookSlot(slot);
       setBookCourtId(courtId);
       setBookPreselectedAccountId(accountId);
     }
-  }, [schedule, loading, location.state]);
+  }, [schedule, scheduleQuery.isSuccess, location.state]);
 
-  const handleRefresh = async () => {
-    setLoading(true);
-    try {
-      await refresh();
-      await loadData();
-      if (showFriendBookings) {
-        const bookings = await getFriendsBookings(weekOffset);
-        setFriendBookings(bookings);
-      }
-    } catch {
-      // errors handled inside loadData / DataCacheContext
-    } finally {
-      setLoading(false);
-    }
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["schedule"] });
+    queryClient.invalidateQueries({ queryKey: ["friends-bookings"] });
+    queryClient.invalidateQueries({ queryKey: ["favorites"] });
+    queryClient.invalidateQueries({ queryKey: ["accounts"] });
   };
-
-  const isScheduleStale = staleKeys.has(`schedule:${weekOffset}`);
 
   function handleSlotClick(slot: ScheduleSlot, courtId: number) {
     if (slot.isOurs) {
@@ -173,6 +124,11 @@ export function Schedule() {
       setBookSlot(slot);
       setBookCourtId(courtId);
     }
+  }
+
+  function goToWeek(offset: number) {
+    setWeekDirection(offset > weekOffset ? "next" : "prev");
+    setWeekOffset(offset);
   }
 
   async function handleToggleFavorite(
@@ -190,8 +146,6 @@ export function Schedule() {
       if (fav) {
         await deleteFavorite(fav.id);
       }
-      const f = await getFavorites();
-      setFavorites(f);
     } else {
       setAddFavoriteSlot(slot);
       setAddFavoriteCourtId(courtId);
@@ -208,8 +162,6 @@ export function Schedule() {
     });
     setAddFavoriteSlot(null);
     setAddFavoriteCourtId(null);
-    const f = await getFavorites();
-    setFavorites(f);
   }
 
   async function handleBook(accountId: string) {
@@ -224,11 +176,9 @@ export function Schedule() {
       time: bookSlot.time,
       semana: weekOffset,
     });
-    invalidate(`schedule:${weekOffset}`);
     setBookSlot(null);
     setBookCourtId(null);
     setBookPreselectedAccountId(undefined);
-    await loadData();
   }
 
   async function handleCancel() {
@@ -242,22 +192,18 @@ export function Schedule() {
       hora: cancelSlot.hora,
       semana: weekOffset,
     });
-    invalidate(`schedule:${weekOffset}`);
     setCancelSlot(null);
     setCancelCourtId(null);
-    await loadData();
   }
 
   const bookSlotCourt =
     bookSlot && bookCourtId
       ? schedule?.courts.find((c) => c.courtId === bookCourtId)
       : null;
-
   const cancelSlotCourt =
     cancelSlot && cancelCourtId
       ? schedule?.courts.find((c) => c.courtId === cancelCourtId)
       : null;
-
   const addFavoriteSlotCourt =
     addFavoriteSlot && addFavoriteCourtId
       ? schedule?.courts.find((c) => c.courtId === addFavoriteCourtId)
@@ -268,141 +214,95 @@ export function Schedule() {
       "?")
     : "?";
 
-  // Count our bookings this week
   const ourBookingsCount =
-    schedule?.courts.reduce((total, court) => {
-      return total + court.slots.filter((slot) => slot.isOurs).length;
-    }, 0) ?? 0;
+    schedule?.courts.reduce(
+      (total, court) => total + court.slots.filter((s) => s.isOurs).length,
+      0,
+    ) ?? 0;
 
   return (
-    <div className="p-4 sm:p-6 space-y-5 max-w-5xl mx-auto">
-      {/* Header */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-white text-2xl font-bold">Campos</h1>
-          <p className="text-slate-400 text-sm mt-0.5">
-            {ourBookingsCount > 0
+    <div className="mx-auto w-full max-w-3xl space-y-6 px-5 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        title="Campos"
+        subtitle={
+          loading
+            ? "A carregar os campos…"
+            : ourBookingsCount > 0
               ? `${ourBookingsCount} reserva${ourBookingsCount !== 1 ? "s" : ""} esta semana`
-              : "Sem reservas nesta semana"}
-          </p>
-        </div>
-        <button
-          onClick={handleRefresh}
-          disabled={loading}
-          className={`p-2.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed btn-press ${isScheduleStale && !loading ? "animate-pulse" : ""}`}
-          title="Atualizar"
-        >
-          <RefreshIcon className={`w-5 h-5 ${loading ? "animate-spin" : ""}`} />
-        </button>
-      </div>
-
-      {/* Week Navigation */}
-      <div className="bg-slate-800 rounded-2xl p-2 border border-slate-700/50">
-        <div className="flex items-center justify-between gap-2">
+              : "Sem reservas nesta semana"
+        }
+        actions={
           <button
-            onClick={() => {
-              setWeekDirection("prev");
-              setWeekOffset((w) => Math.max(0, w - 1));
-            }}
-            disabled={weekOffset === 0}
-            className="flex items-center gap-1 px-4 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-all duration-200 btn-press"
+            onClick={handleRefresh}
+            disabled={scheduleQuery.isFetching}
+            className="flex h-9 w-9 items-center justify-center rounded-md border border-ink/15 bg-cream text-ink/60 transition-[transform,background-color,color] duration-150 ease-snap hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40 xl:mr-12 2xl:mr-0"
+            title="Atualizar"
+            type="button"
           >
-            <ChevronLeftIcon className="w-5 h-5" />
-            <span className="hidden sm:inline text-sm font-medium">
-              Anterior
-            </span>
-          </button>
-
-          <span className="text-white font-semibold">
-            {WEEK_LABELS[weekOffset] ?? `Semana +${weekOffset}`}
-          </span>
-
-          <button
-            onClick={() => {
-              setWeekDirection("next");
-              setWeekOffset((w) => Math.min(1, w + 1));
-            }}
-            disabled={weekOffset >= 1}
-            className="flex items-center gap-1 px-4 py-2.5 rounded-xl text-slate-400 hover:text-white hover:bg-slate-700 disabled:opacity-30 disabled:cursor-not-allowed disabled:hover:bg-transparent transition-all duration-200 btn-press"
-          >
-            <span className="hidden sm:inline text-sm font-medium">
-              Seguinte
-            </span>
-            <ChevronRightIcon className="w-5 h-5" />
-          </button>
-        </div>
-
-        {/* Week Progress Indicator */}
-        <div className="flex gap-1.5 mt-3 px-2 pb-1">
-          {[0, 1].map((offset) => (
-            <button
-              key={offset}
-              onClick={() => {
-                setWeekDirection(offset > weekOffset ? "next" : "prev");
-                setWeekOffset(offset);
-              }}
-              className={`flex-1 h-1.5 rounded-full transition-all duration-300 ${
-                offset === weekOffset
-                  ? "bg-emerald-500"
-                  : "bg-slate-700 hover:bg-slate-600"
-              }`}
-              aria-label={`Ir para ${WEEK_LABELS[offset]}`}
+            <RefreshIcon
+              className={`h-4.5 w-4.5 ${scheduleQuery.isFetching ? "animate-spin" : ""}`}
             />
+          </button>
+        }
+      />
+
+      {/* Week segmented control + friend toggle */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div
+          className="inline-flex overflow-hidden rounded-md border border-ink/15 bg-cream"
+          role="tablist"
+          aria-label="Semana"
+        >
+          {WEEK_LABELS.map((label, offset) => (
+            <button
+              key={label}
+              type="button"
+              role="tab"
+              aria-selected={weekOffset === offset}
+              onClick={() => goToWeek(offset)}
+              className={`px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors duration-150 ease-snap active:scale-[0.98] ${
+                weekOffset === offset
+                  ? "bg-court text-cream"
+                  : "text-ink/60 hover:bg-ink/5 hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
           ))}
         </div>
-      </div>
 
-      {/* Friend Bookings Toggle */}
-      <div className="bg-slate-800 rounded-xl px-4 py-3 flex items-center justify-between border border-slate-700/50">
         <div className="flex items-center gap-3">
-          <UsersIcon className="w-4 h-4 text-slate-400" />
-          <span className="text-white text-sm font-medium">
-            Reservas de amigos
-          </span>
-          {loadingFriends && (
-            <svg
-              className="w-3.5 h-3.5 animate-spin text-slate-400"
-              fill="none"
-              viewBox="0 0 24 24"
-            >
-              <circle
-                className="opacity-25"
-                cx="12"
-                cy="12"
-                r="10"
-                stroke="currentColor"
-                strokeWidth="4"
-              />
-              <path
-                className="opacity-75"
-                fill="currentColor"
-                d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"
-              />
-            </svg>
-          )}
-        </div>
-        <div className="flex items-center gap-3">
-          {showFriendBookings && friendBookings.length > 0 && (
-            <span className="text-slate-500 text-xs">
-              {friendBookings.length} reserva
-              {friendBookings.length !== 1 ? "s" : ""}
+          <SectionHeading>
+            <span className="flex items-center gap-2">
+              Reservas de amigos
+              {loadingFriends && (
+                <span
+                  className="campo-skeleton inline-block h-3 w-16 rounded-sm"
+                  aria-hidden="true"
+                />
+              )}
+              {showFriendBookings && friendBookings.length > 0 && (
+                <span className="text-ink/35">· {friendBookings.length}</span>
+              )}
             </span>
-          )}
+          </SectionHeading>
           <button
+            type="button"
             onClick={() => {
               const next = !showFriendBookings;
               setShowFriendBookings(next);
               localStorage.setItem(FRIEND_TOGGLE_KEY, String(next));
             }}
-            className={`relative w-11 h-6 rounded-full transition-colors duration-200 ${
-              showFriendBookings ? "bg-violet-600" : "bg-slate-600"
+            className={`relative h-5 w-9 rounded-full transition-colors duration-200 ease-snap ${
+              showFriendBookings ? "bg-court" : "bg-ink/15"
             }`}
             role="switch"
             aria-checked={showFriendBookings}
+            aria-label="Mostrar reservas de amigos"
           >
             <span
-              className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow-sm transition-transform duration-200 ${
-                showFriendBookings ? "translate-x-5" : "translate-x-0"
+              className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full border border-ink/10 bg-field transition-transform duration-200 ease-snap ${
+                showFriendBookings ? "translate-x-4" : "translate-x-0"
               }`}
             />
           </button>
@@ -410,17 +310,18 @@ export function Schedule() {
       </div>
 
       {error && (
-        <div className="bg-red-500/10 border border-red-500/30 text-red-200 rounded-xl p-4 text-sm flex items-start gap-3">
-          <AlertIcon className="w-5 h-5 shrink-0 mt-0.5" />
-          {error}
+        <div
+          role="alert"
+          className="flex items-start gap-2.5 rounded-md border border-alert-text/15 bg-alert-surface px-3.5 py-3"
+        >
+          <p className="text-[13px] leading-snug text-alert-text">{error}</p>
         </div>
       )}
 
       {loading ? (
         <div className="space-y-5">
-          {[1, 2].map((i) => (
-            <CourtGridSkeleton key={i} />
-          ))}
+          <CourtGridSkeleton />
+          <CourtGridSkeleton />
         </div>
       ) : schedule ? (
         <div
@@ -441,7 +342,7 @@ export function Schedule() {
         </div>
       ) : null}
 
-      {/* Booking Modal */}
+      {/* Modals */}
       {bookSlot && bookSlotCourt && (
         <BookingModal
           slot={bookSlot}
@@ -456,7 +357,6 @@ export function Schedule() {
         />
       )}
 
-      {/* Cancel Modal */}
       {cancelSlot && cancelSlotCourt && (
         <CancelModal
           slot={cancelSlot}
@@ -464,10 +364,15 @@ export function Schedule() {
           accountName={cancelAccountName}
           onConfirm={handleCancel}
           onCancel={() => setCancelSlot(null)}
+          onFavorite={() => {
+            setAddFavoriteSlot(cancelSlot);
+            setAddFavoriteCourtId(cancelCourtId);
+            setCancelSlot(null);
+            setCancelCourtId(null);
+          }}
         />
       )}
 
-      {/* Add Favorite Modal */}
       {addFavoriteSlot && addFavoriteSlotCourt && (
         <AddFavoriteModal
           slot={addFavoriteSlot}
@@ -484,122 +389,5 @@ export function Schedule() {
         />
       )}
     </div>
-  );
-}
-
-// Skeleton Components
-
-function CourtGridSkeleton() {
-  return (
-    <div className="bg-slate-800 rounded-2xl overflow-hidden border border-slate-700/30">
-      <div className="px-4 py-4 border-b border-slate-700/50">
-        <div className="h-5 bg-slate-700 rounded-lg shimmer w-1/4" />
-      </div>
-      <div className="p-4 space-y-3">
-        {[1, 2, 3, 4].map((i) => (
-          <div key={i} className="flex gap-3">
-            <div className="w-12 h-8 bg-slate-700 rounded-lg shimmer" />
-            {[1, 2, 3, 4, 5, 6, 7].map((j) => (
-              <div
-                key={j}
-                className="flex-1 h-8 bg-slate-700 rounded-lg shimmer"
-              />
-            ))}
-          </div>
-        ))}
-      </div>
-    </div>
-  );
-}
-
-// Icon Components
-
-function RefreshIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"
-      />
-    </svg>
-  );
-}
-
-function ChevronLeftIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M15 19l-7-7 7-7"
-      />
-    </svg>
-  );
-}
-
-function ChevronRightIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M9 5l7 7-7 7"
-      />
-    </svg>
-  );
-}
-
-function AlertIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"
-      />
-    </svg>
-  );
-}
-
-function UsersIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      viewBox="0 0 24 24"
-    >
-      <path
-        strokeLinecap="round"
-        strokeLinejoin="round"
-        strokeWidth={2}
-        d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197m13.5-9a2.5 2.5 0 11-5 0 2.5 2.5 0 015 0z"
-      />
-    </svg>
   );
 }

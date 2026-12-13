@@ -1,90 +1,57 @@
-// Accounts hook
-
-import { useCallback, useState } from "react";
-import { useDataCache } from "../../../DataCacheContext";
-import type {
-  AccountSummary,
-  AddAccountRequest,
-  UpdateAccountRequest,
-} from "../../../types";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useAuth } from "../../../AuthContext";
+import type { AddAccountRequest, UpdateAccountRequest } from "../../../types";
 import {
   addAccount as apiAddAccount,
   deleteAccount as apiDeleteAccount,
   updateAccount as apiUpdateAccount,
+  getAccounts,
 } from "../api";
 
+// Linked riotinto.pt accounts. Schedule embeds account names, so any
+// change here also busts the schedule cache.
+
 export function useAccounts() {
-  const { getAccounts: getCachedAccounts, invalidate } = useDataCache();
-  const [accounts, setAccounts] = useState<AccountSummary[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { isAuthenticated } = useAuth();
+  const queryClient = useQueryClient();
 
-  const loadAccounts = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await getCachedAccounts();
-      setAccounts(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao carregar contas");
-    } finally {
-      setLoading(false);
-    }
-  }, [getCachedAccounts]);
+  const query = useQuery({
+    queryKey: ["accounts"],
+    queryFn: getAccounts,
+    enabled: isAuthenticated,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+  });
 
-  const addAccount = useCallback(
-    async (data: AddAccountRequest): Promise<AccountSummary | null> => {
-      try {
-        const newAcc = await apiAddAccount(data);
-        invalidate("accounts");
-        setAccounts((prev) => [...prev, newAcc]);
-        return newAcc;
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Erro ao adicionar conta");
-        return null;
-      }
-    },
-    [invalidate],
-  );
+  const invalidate = () => {
+    queryClient.invalidateQueries({ queryKey: ["accounts"] });
+    queryClient.invalidateQueries({ queryKey: ["schedule"] });
+  };
 
-  const deleteAccount = useCallback(
-    async (id: string): Promise<boolean> => {
-      try {
-        await apiDeleteAccount(id);
-        invalidate("accounts");
-        setAccounts((prev) => prev.filter((a) => a.id !== id));
-        return true;
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Erro ao remover conta");
-        return false;
-      }
-    },
-    [invalidate],
-  );
+  const addMutation = useMutation({
+    mutationFn: (data: AddAccountRequest) => apiAddAccount(data),
+    onSuccess: invalidate,
+  });
 
-  const updateAccount = useCallback(
-    async (id: string, data: UpdateAccountRequest): Promise<boolean> => {
-      try {
-        const updated = await apiUpdateAccount(id, data);
-        invalidate("accounts");
-        setAccounts((prev) => prev.map((a) => (a.id === id ? updated : a)));
-        return true;
-      } catch (e) {
-        setError(e instanceof Error ? e.message : "Erro ao guardar alterações");
-        return false;
-      }
-    },
-    [invalidate],
-  );
+  const deleteMutation = useMutation({
+    mutationFn: (id: string) => apiDeleteAccount(id),
+    onSuccess: invalidate,
+  });
+
+  const updateMutation = useMutation({
+    mutationFn: (args: { id: string; data: UpdateAccountRequest }) =>
+      apiUpdateAccount(args.id, args.data),
+    onSuccess: invalidate,
+  });
 
   return {
-    accounts,
-    loading,
-    error,
-    setError,
-    loadAccounts,
-    addAccount,
-    deleteAccount,
-    updateAccount,
+    accounts: query.data ?? [],
+    isPending: query.isPending,
+    isFetching: query.isFetching,
+    error: query.error?.message ?? "",
+    addAccount: addMutation.mutateAsync,
+    deleteAccount: deleteMutation.mutateAsync,
+    updateAccount: async (id: string, data: UpdateAccountRequest) =>
+      updateMutation.mutateAsync({ id, data }),
   };
 }

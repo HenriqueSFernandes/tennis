@@ -1,33 +1,18 @@
-// Schedule hook
+import { useQuery } from "@tanstack/react-query";
+import { useAuth } from "../../../AuthContext";
+import { getSchedule } from "../api";
 
-import { useCallback, useState } from "react";
-import { useDataCache } from "../../../DataCacheContext";
-import type { ScheduleResponse } from "../../../types";
+// Week schedule. Cached 5 min (the API also caches the scrape for 90s),
+// kept in cache 30 min so returning to a week is instant.
 
 export function useSchedule(weekOffset: number) {
-  const { getSchedule: getCachedSchedule } = useDataCache();
-  const [schedule, setSchedule] = useState<ScheduleResponse | null>(null);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
+  const { isAuthenticated } = useAuth();
 
-  const loadSchedule = useCallback(async () => {
-    setLoading(true);
-    setError("");
-    try {
-      const data = await getCachedSchedule(weekOffset);
-      setSchedule(data);
-    } catch (e) {
-      setError(e instanceof Error ? e.message : "Erro ao carregar horário");
-    } finally {
-      setLoading(false);
-    }
-  }, [weekOffset, getCachedSchedule]);
-
-  return {
-    schedule,
-    loading,
-    error,
-    setError,
-    loadSchedule,
-  };
+  return useQuery({
+    queryKey: ["schedule", weekOffset],
+    queryFn: () => getSchedule(weekOffset),
+    enabled: isAuthenticated,
+    staleTime: 5 * 60_000,
+    gcTime: 30 * 60_000,
+  });
 }

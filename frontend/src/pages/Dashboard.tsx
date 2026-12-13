@@ -1,170 +1,83 @@
-// Dashboard page
-
-import { useEffect, useRef, useState } from "react";
+import { useQueryClient } from "@tanstack/react-query";
+import { useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
-import { useAuth } from "../AuthContext";
-import {
-  exportBookings as apiExportBookings,
-  getFavorites as apiGetFavorites,
-} from "../api";
 import { BulkBookModal } from "../components/BulkBookModal";
+import { AccountsStrip } from "../components/dashboard/AccountsStrip";
+import { BookingsList } from "../components/dashboard/BookingsList";
 import { FavoritesSection } from "../components/FavoritesSection";
 import {
   ArrowRightIcon,
-  BookingCardSkeleton,
   CalendarExportIcon,
   CalendarIcon,
-  CheckIcon,
   EmptyState,
   ErrorAlert,
+  PageHeader,
   PlusIcon,
   RefreshIcon,
-  UsersIcon,
+  SectionHeading,
+  StarIcon,
 } from "../components/ui";
-import { computeDateForWeek, isDateToday, parseDate } from "../core/utils";
-import { useDataCache } from "../DataCacheContext";
-import type {
-  AccountSummary,
-  CurrentBookingInfo,
-  Favorite,
-  FavoriteWithAvailability,
-  WeekAvailability,
-} from "../types";
+import { useAccounts } from "../features/accounts/hooks";
+import { useBookingMutations } from "../features/bookings/hooks";
+import {
+  type ActiveBooking,
+  activeBookings,
+  type ScheduleWeek,
+  withAvailability,
+} from "../features/favorites/availability";
+import {
+  useFavoriteMutations,
+  useFavorites,
+} from "../features/favorites/hooks";
+import { useSchedule } from "../features/schedule/hooks";
 
-const _DAY_NAMES = [
-  "Segunda",
-  "Terça",
-  "Quarta",
-  "Quinta",
-  "Sexta",
-  "Sábado",
-  "Domingo",
-];
-
-interface ScheduleData {
-  weekOffset: number;
-  courts: {
-    courtId: number;
-    slots: {
-      dayIndex: number;
-      time: string;
-      bookedBy: string | null;
-      isOurs: boolean;
-      ourAccountId: string | null;
-    }[];
-  }[];
-}
+// The scoresheet: active bookings as ledger rows, favorites with live
+// week state, accounts with their status. All data flows through the
+// availability module — the page only renders.
 
 export function Dashboard() {
   const navigate = useNavigate();
-  const { isAuthenticated, isLoading: authLoading } = useAuth();
-  const { getSchedule, getAccounts, refresh, staleKeys } = useDataCache();
-  const [bookings, setBookings] = useState<CurrentBookingInfo[]>([]);
-  const [accounts, setAccounts] = useState<AccountSummary[]>([]);
-  const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [schedules, setSchedules] = useState<ScheduleData[]>([]);
-  const [loading, setLoading] = useState(true);
-  const [error, setError] = useState("");
-  const [exporting, setExporting] = useState(false);
+  const queryClient = useQueryClient();
+  const schedule0 = useSchedule(0);
+  const schedule1 = useSchedule(1);
+  const { accounts, isPending: accountsPending } = useAccounts();
+  const favoritesQuery = useFavorites();
+  const favorites = favoritesQuery.data ?? [];
+  const { deleteFavorite, updateFavorite } = useFavoriteMutations();
+  const { exportBookings, isExporting } = useBookingMutations();
   const [showBulkBookModal, setShowBulkBookModal] = useState(false);
+  const [exportError, setExportError] = useState("");
 
-  async function loadData() {
-    setLoading(true);
-    setError("");
-    try {
-      const [s0, s1, a, f] = await Promise.all([
-        getSchedule(0),
-        getSchedule(1),
-        getAccounts(),
-        apiGetFavorites(),
-      ]);
-
-      setSchedules([
-        { weekOffset: 0, courts: s0.courts },
-        { weekOffset: 1, courts: s1.courts },
-      ]);
-
-      const allSlots = [s0, s1].flatMap((s) =>
-        s.courts.flatMap((court) =>
-          court.slots
-            .filter((slot) => slot.isOurs)
-            .map((slot) => {
-              const acc = a.find((ac) => ac.id === slot.ourAccountId);
-              return {
-                accountId: slot.ourAccountId ?? "",
-                username: acc?.username ?? slot.bookedBy ?? "",
-                displayName: acc?.displayName ?? slot.bookedBy ?? "",
-                courtId: court.courtId,
-                booking: {
-                  nome: slot.bookedByName ?? "",
-                  date: slot.date,
-                  time: slot.time,
-                },
-              };
-            }),
-        ),
-      );
-
-      const now = new Date();
-      const sorted = allSlots
-        .filter((x) => {
-          const [dd = 0, mm = 1, yyyy = 1970] = x.booking.date
-            .split("-")
-            .map(Number);
-          const [hh = 0, min = 0] = x.booking.time.split(":").map(Number);
-          const expiresAt = new Date(yyyy, mm - 1, dd, hh + 1, min);
-          return expiresAt > now;
-        })
-        .sort((x, y) => {
-          const dateA = x.booking.date.split("-").reverse().join("");
-          const dateB = y.booking.date.split("-").reverse().join("");
-          if (dateA !== dateB) return dateA.localeCompare(dateB);
-          return (x.booking.time ?? "").localeCompare(y.booking.time ?? "");
-        });
-
-      setBookings(sorted);
-      setAccounts(a);
-      setFavorites(f);
-    } catch (e) {
-      const msg = e instanceof Error ? e.message : "Erro ao carregar dados";
-      if (msg === "No accounts configured") {
-        setError(
-          "Nenhuma conta configurada. Adiciona uma conta riotinto.pt para começar.",
-        );
-      } else {
-        setError(msg);
-      }
-    } finally {
-      setLoading(false);
+  const weeks = useMemo<ScheduleWeek[]>(() => {
+    const result: ScheduleWeek[] = [];
+    if (schedule0.data) {
+      result.push({ weekOffset: 0, courts: schedule0.data.courts });
     }
-  }
-
-  const mountedRef = useRef(false);
-
-  useEffect(() => {
-    if (mountedRef.current) return;
-    if (!isAuthenticated || authLoading) return;
-    mountedRef.current = true;
-    loadData();
-  }, [loadData, isAuthenticated, authLoading]);
-
-  const handleRefresh = async () => {
-    setLoading(true);
-    try {
-      await refresh();
-      await loadData();
-    } catch {
-      // errors handled inside loadData / DataCacheContext
-    } finally {
-      setLoading(false);
+    if (schedule1.data) {
+      result.push({ weekOffset: 1, courts: schedule1.data.courts });
     }
+    return result;
+  }, [schedule0.data, schedule1.data]);
+
+  const bookings: ActiveBooking[] = useMemo(
+    () => activeBookings(weeks, accounts),
+    [weeks, accounts],
+  );
+
+  const bookingsPending = schedule0.isPending || schedule1.isPending;
+  const refreshing =
+    schedule0.isFetching || schedule1.isFetching || favoritesQuery.isFetching;
+
+  const handleRefresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["schedule"] });
+    queryClient.invalidateQueries({ queryKey: ["accounts"] });
+    queryClient.invalidateQueries({ queryKey: ["favorites"] });
   };
 
   const handleExport = async () => {
-    setExporting(true);
-    setError("");
+    setExportError("");
     try {
-      const blob = await apiExportBookings();
+      const blob = await exportBookings();
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
       link.href = url;
@@ -174,311 +87,185 @@ export function Dashboard() {
       document.body.removeChild(link);
       window.URL.revokeObjectURL(url);
     } catch (e) {
-      setError(e instanceof Error ? e.message : "Error ao exportar calendário");
-    } finally {
-      setExporting(false);
+      setExportError(
+        e instanceof Error ? e.message : "Erro ao exportar calendário",
+      );
     }
   };
 
-  function computeFavoritesWithAvailability(): FavoriteWithAvailability[] {
-    const withAvailability = favorites.map((fav) => {
-      const thisWeekDate = computeDateForWeek(0, fav.dayOfWeek);
-      const nextWeekDate = computeDateForWeek(1, fav.dayOfWeek);
-
-      const thisWeekAvail = getWeekAvailability(fav, 0, thisWeekDate);
-      const nextWeekAvail = getWeekAvailability(fav, 1, nextWeekDate);
-
-      const aDate = parseDate(thisWeekDate);
-      const bDate = parseDate(nextWeekDate);
-      const nextDate =
-        aDate && bDate
-          ? aDate <= bDate
-            ? thisWeekDate
-            : nextWeekDate
-          : thisWeekDate;
-
-      return {
-        ...fav,
-        thisWeek: {
-          ...thisWeekAvail,
-          weekOffset: 0,
-          date: thisWeekDate,
-        },
-        nextWeek: {
-          ...nextWeekAvail,
-          weekOffset: 1,
-          date: nextWeekDate,
-        },
-        nextDate,
-      };
-    });
-
-    return withAvailability.sort((a, b) => {
-      const aDate = parseDate(a.nextDate);
-      const bDate = parseDate(b.nextDate);
-
-      if (aDate && bDate && aDate.getTime() !== bDate.getTime()) {
-        return aDate.getTime() - bDate.getTime();
-      }
-
-      if (a.time !== b.time) {
-        return a.time.localeCompare(b.time);
-      }
-
-      if (a.courtId !== b.courtId) {
-        return a.courtId - b.courtId;
-      }
-
-      const aAccount = accounts.find((acc) => acc.id === a.accountId);
-      const bAccount = accounts.find((acc) => acc.id === b.accountId);
-      const aName = aAccount?.displayName ?? "";
-      const bName = bAccount?.displayName ?? "";
-      return aName.localeCompare(bName);
-    });
-  }
-
-  function getWeekAvailability(
-    fav: Favorite,
+  const handleBookFavorite = async (
+    favorite: Parameters<typeof withAvailability>[0][number],
     weekOffset: number,
-    dateStr: string,
-  ): Omit<WeekAvailability, "weekOffset" | "date"> {
-    const [day, month, year] = dateStr.split("-").map(Number);
-    const slotDate = new Date(year ?? 0, (month ?? 1) - 1, day ?? 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const isPast = slotDate.getTime() < today.getTime();
-
-    const sched = schedules.find((s) => s.weekOffset === weekOffset);
-    if (!sched) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: false,
-        isPast,
-      };
-    }
-
-    const court = sched.courts.find((c) => c.courtId === fav.courtId);
-    if (!court) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: false,
-        isPast,
-      };
-    }
-
-    const slot = court.slots.find(
-      (s) => s.dayIndex === fav.dayOfWeek && s.time === fav.time,
-    );
-    if (!slot) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: false,
-        isPast,
-      };
-    }
-
-    if (isPast) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: false,
-        isPast: true,
-      };
-    }
-
-    if (slot.isOurs) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: true,
-        isPast: false,
-      };
-    }
-    if (slot.bookedBy) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: true,
-        isOurBooking: false,
-        isPast: false,
-      };
-    }
-    return {
-      isAvailable: true,
-      isBookedByOthers: false,
-      isOurBooking: false,
-      isPast: false,
-    };
-  }
-
-  async function handleBookFavorite(
-    fav: FavoriteWithAvailability,
-    weekOffset: number,
-  ) {
+  ) => {
     navigate(`/schedule?week=${weekOffset}`, {
       state: {
         preselectedSlot: {
-          courtId: fav.courtId,
-          dayOfWeek: fav.dayOfWeek,
-          time: fav.time,
-          accountId: fav.accountId,
+          courtId: favorite.courtId,
+          dayOfWeek: favorite.dayOfWeek,
+          time: favorite.time,
+          accountId: favorite.accountId,
         },
       },
     });
-  }
+  };
 
-  async function handleDeleteFavorite(id: string) {
-    const { deleteFavorite } = await import("../api");
+  const handleDeleteFavorite = async (id: string) => {
     await deleteFavorite(id);
-    const f = await apiGetFavorites();
-    setFavorites(f);
-  }
+  };
 
-  async function handleUpdateFavoriteName(id: string, name: string) {
-    // Import directly to avoid circular dependency
-    const { updateFavorite } = await import("../api");
+  const handleUpdateFavoriteName = async (id: string, name: string) => {
     await updateFavorite(id, { name });
-    const f = await apiGetFavorites();
-    setFavorites(f);
-  }
+  };
 
-  const isDashboardStale =
-    staleKeys.has("schedule:0") ||
-    staleKeys.has("schedule:1") ||
-    staleKeys.has("accounts");
+  const rawError = (schedule0.error ?? schedule1.error ?? favoritesQuery.error)
+    ?.message;
+  const error =
+    exportError ||
+    (rawError
+      ? rawError === "No accounts configured"
+        ? "Nenhuma conta configurada. Adiciona uma conta riotinto.pt para começar."
+        : rawError
+      : "");
+
+  const favoriteList = withAvailability(favorites, weeks, accounts);
+
+  const actionChip =
+    "flex h-9 w-9 items-center justify-center rounded-md border border-ink/15 bg-cream text-ink/60 transition-[transform,background-color,color] duration-150 ease-snap hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.95] disabled:cursor-not-allowed disabled:opacity-40";
 
   return (
-    <div className="p-4 sm:p-6 space-y-6 max-w-3xl mx-auto">
-      {/* Header with Stats */}
-      <div className="flex items-center justify-between">
-        <div>
-          <h1 className="text-white text-2xl font-bold">Dashboard</h1>
-          <p className="text-slate-400 text-sm mt-0.5">
-            {bookings.length > 0
+    <div className="mx-auto w-full max-w-3xl space-y-8 px-5 py-6 sm:px-8 sm:py-8">
+      <PageHeader
+        title="Dashboard"
+        subtitle={
+          bookingsPending
+            ? "A carregar…"
+            : bookings.length > 0
               ? `${bookings.length} reserva${bookings.length !== 1 ? "s" : ""} ativa${bookings.length !== 1 ? "s" : ""}`
-              : "Nenhuma reserva ativa"}
-          </p>
-        </div>
-        <div className="flex items-center gap-2">
-          <button
-            onClick={handleExport}
-            disabled={exporting || bookings.length === 0}
-            className="p-2.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed btn-press"
-            title="Exportar para calendário"
-          >
-            <CalendarExportIcon
-              className={`w-5 h-5 ${exporting ? "animate-pulse" : ""}`}
-            />
-          </button>
-          <button
-            onClick={handleRefresh}
-            disabled={loading}
-            className={`p-2.5 text-slate-400 hover:text-white hover:bg-slate-800 rounded-xl transition-all duration-200 disabled:opacity-40 disabled:cursor-not-allowed btn-press ${isDashboardStale && !loading ? "animate-pulse" : ""}`}
-            title="Atualizar"
-          >
-            <RefreshIcon
-              className={`w-5 h-5 ${loading ? "animate-spin" : ""}`}
-            />
-          </button>
-        </div>
-      </div>
+              : "Sem reservas ativas"
+        }
+        actions={
+          <>
+            <button
+              onClick={handleExport}
+              disabled={isExporting || bookings.length === 0}
+              className={actionChip}
+              title="Exportar para calendário"
+              type="button"
+            >
+              <CalendarExportIcon
+                className={`h-4.5 w-4.5 ${isExporting ? "campo-pulse" : ""}`}
+              />
+            </button>
+            <button
+              onClick={handleRefresh}
+              disabled={refreshing}
+              className={actionChip}
+              title="Atualizar"
+              type="button"
+            >
+              <RefreshIcon
+                className={`h-4.5 w-4.5 ${refreshing ? "animate-spin" : ""}`}
+              />
+            </button>
+          </>
+        }
+      />
 
       {error && <ErrorAlert message={error} />}
 
-      {/* Active Bookings */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <CalendarIcon className="w-4 h-4 text-slate-500" />
-            <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
-              Reservas ativas
-            </h2>
-          </div>
-          <Link
-            to="/schedule"
-            className="group flex items-center gap-1.5 text-emerald-400 text-sm font-medium hover:text-emerald-300 transition-colors"
-          >
-            Ver campos
-            <ArrowRightIcon className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        </div>
+      {/* Active bookings */}
+      <section className="entrance space-y-3">
+        <SectionHeading
+          action={
+            <Link
+              to="/schedule"
+              className="group flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-court transition-colors duration-150 ease-snap hover:text-court-deep"
+            >
+              Ver campos
+              <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-150 ease-snap group-hover:translate-x-0.5" />
+            </Link>
+          }
+        >
+          Reservas ativas
+        </SectionHeading>
 
-        {loading ? (
-          <div className="space-y-3">
-            {[1, 2, 3].map((i) => (
-              <BookingCardSkeleton key={i} />
-            ))}
-          </div>
-        ) : bookings.length === 0 ? (
-          <EmptyState
-            icon={<CalendarIcon className="w-8 h-8" />}
-            title="Nenhuma reserva ativa"
-            description="Não há reservas de campos para os próximos dias."
-            action={
-              <Link
-                to="/schedule"
-                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium rounded-xl px-4 py-2.5 transition-all duration-200 btn-press"
-              >
-                <PlusIcon className="w-4 h-4" />
-                Reservar campo
-              </Link>
-            }
-          />
-        ) : (
-          <div className="space-y-3">
-            {bookings.map((b) => {
-              const acc = accounts.find((a) => a.id === b.accountId);
-              const [dd, mm] = b.booking.date.split("-");
-              const today = isDateToday(b.booking.date);
-
-              return (
+        <BookingsList
+          bookings={bookings}
+          loading={bookingsPending}
+          emptyState={
+            <EmptyState
+              icon={<CalendarIcon className="h-5 w-5" />}
+              title="Nenhuma reserva ativa"
+              description="Não há reservas de campos para os próximos dias."
+              action={
                 <Link
-                  key={`${b.accountId}-${b.booking.date}-${b.booking.time}-${b.courtId}`}
                   to="/schedule"
-                  className="group bg-slate-800 rounded-xl p-4 flex items-center gap-4 border border-slate-700/50 card-hover"
+                  className="inline-flex items-center gap-2 rounded-md bg-court px-4 py-2.5 text-[14px] font-semibold text-cream transition-[transform,background-color] duration-150 ease-snap hover:bg-court-deep active:scale-[0.98]"
                 >
-                  <div className="w-14 h-14 rounded-xl bg-linear-to-br from-emerald-600 to-teal-700 flex flex-col items-center justify-center text-white font-bold shrink-0 shadow-lg shadow-emerald-900/30">
-                    <span className="text-lg leading-none">{dd}</span>
-                    <span className="text-xs font-medium opacity-80">{mm}</span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 flex-wrap">
-                      <p className="text-white font-semibold">
-                        Court {b.courtId}
-                      </p>
-                      {today && (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 text-xs font-medium">
-                          Hoje
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-emerald-400 text-sm font-medium">
-                      {b.booking.time}
-                    </p>
-                    <p className="text-slate-400 text-xs mt-0.5">
-                      {acc?.displayName ?? b.displayName}
-                      <span className="text-slate-600"> · </span>
-                      <span className="text-slate-500">{b.username}</span>
-                    </p>
-                  </div>
-                  <div className="shrink-0 opacity-0 group-hover:opacity-100 transition-opacity">
-                    <span className="p-2 text-slate-400 group-hover:text-white group-hover:bg-slate-700 rounded-lg transition-colors inline-flex items-center justify-center">
-                      <ArrowRightIcon className="w-4 h-4" />
-                    </span>
-                  </div>
+                  <PlusIcon className="h-4 w-4" />
+                  Reservar campo
                 </Link>
-              );
-            })}
+              }
+            />
+          }
+        />
+
+        {bookingsPending && (
+          <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-4 px-4 py-4">
+                <div className="campo-skeleton h-11 w-11 rounded-md" />
+                <div className="flex-1 space-y-2">
+                  <div className="campo-skeleton h-3.5 w-1/4 rounded-sm" />
+                  <div className="campo-skeleton h-3 w-1/3 rounded-sm" />
+                </div>
+              </div>
+            ))}
           </div>
         )}
       </section>
 
-      {/* Favorites Section */}
-      {!loading && favorites.length > 0 && (
+      {/* Favorites */}
+      {favoritesQuery.isPending && (
+        <section className="space-y-3" aria-hidden="true">
+          <SectionHeading>Favoritos</SectionHeading>
+          <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
+            {[1, 2].map((i) => (
+              <div key={i} className="space-y-2.5 px-4 py-3.5">
+                <div className="campo-skeleton h-3.5 w-44 rounded-sm" />
+                <div className="campo-skeleton h-3 w-64 max-w-full rounded-sm" />
+                <div className="flex gap-2 pt-1">
+                  <div className="campo-skeleton h-5 w-28 rounded-sm" />
+                  <div className="campo-skeleton h-5 w-24 rounded-sm" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {!favoritesQuery.isPending && favorites.length === 0 && (
+        <section className="entrance space-y-3">
+          <SectionHeading>Favoritos</SectionHeading>
+          <EmptyState
+            icon={<StarIcon className="h-5 w-5" />}
+            title="Sem favoritos"
+            description="Guarda a estrela de um horário nos campos e ele aparece aqui, pronto a reservar num clique."
+            action={
+              <Link
+                to="/schedule"
+                className="inline-flex items-center gap-2 rounded-md bg-court px-4 py-2.5 text-[14px] font-semibold text-cream transition-[transform,background-color] duration-150 ease-snap hover:bg-court-deep active:scale-[0.98]"
+              >
+                Explorar campos
+              </Link>
+            }
+          />
+        </section>
+      )}
+
+      {!favoritesQuery.isPending && favorites.length > 0 && (
         <FavoritesSection
-          favorites={computeFavoritesWithAvailability()}
+          favorites={favoriteList}
           accounts={accounts.map((a) => ({
             id: a.id,
             displayName: a.displayName,
@@ -490,111 +277,49 @@ export function Dashboard() {
         />
       )}
 
-      {/* Bulk Book Modal */}
+      {/* Bulk book */}
       {showBulkBookModal && (
         <BulkBookModal
-          favorites={computeFavoritesWithAvailability()}
+          favorites={favoriteList}
           accounts={accounts}
           onClose={() => setShowBulkBookModal(false)}
-          onSuccess={() => {
-            refresh();
-            loadData();
-          }}
+          onSuccess={() => undefined}
         />
       )}
 
-      {/* Account Summary */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <UsersIcon className="w-4 h-4 text-slate-500" />
-            <h2 className="text-slate-300 text-sm font-semibold uppercase tracking-wider">
-              Contas
-            </h2>
-          </div>
-          <Link
-            to="/accounts"
-            className="group flex items-center gap-1.5 text-emerald-400 text-sm font-medium hover:text-emerald-300 transition-colors"
-          >
-            Gerir
-            <ArrowRightIcon className="w-4 h-4 transition-transform group-hover:translate-x-0.5" />
-          </Link>
-        </div>
+      {/* Accounts */}
+      <section className="entrance entrance-2 space-y-3">
+        <SectionHeading
+          action={
+            <Link
+              to="/accounts"
+              className="group flex items-center gap-1.5 font-mono text-[11px] uppercase tracking-[0.1em] text-court transition-colors duration-150 ease-snap hover:text-court-deep"
+            >
+              Gerir
+              <ArrowRightIcon className="h-3.5 w-3.5 transition-transform duration-150 ease-snap group-hover:translate-x-0.5" />
+            </Link>
+          }
+        >
+          Contas
+        </SectionHeading>
 
-        {accounts.length === 0 && !loading ? (
+        {accounts.length === 0 && !accountsPending ? (
           <EmptyState
-            icon={<UsersIcon className="w-8 h-8" />}
+            icon={<CalendarIcon className="h-5 w-5" />}
             title="Nenhuma conta configurada"
-            description="Adicione contas riotinto.pt para começar a reservar campos."
+            description="Adiciona contas riotinto.pt para começar a reservar campos."
             action={
               <Link
                 to="/accounts"
-                className="inline-flex items-center gap-2 bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-medium rounded-xl px-4 py-2.5 transition-all duration-200 btn-press"
+                className="inline-flex items-center gap-2 rounded-md bg-court px-4 py-2.5 text-[14px] font-semibold text-cream transition-[transform,background-color] duration-150 ease-snap hover:bg-court-deep active:scale-[0.98]"
               >
-                <PlusIcon className="w-4 h-4" />
+                <PlusIcon className="h-4 w-4" />
                 Adicionar conta
               </Link>
             }
           />
-        ) : loading ? (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[1, 2].map((i) => (
-              <div
-                key={i}
-                className="bg-slate-800 rounded-xl p-4 flex items-center gap-3 border border-slate-700/30"
-              >
-                <div className="w-11 h-11 rounded-xl bg-slate-700 shimmer" />
-                <div className="flex-1 space-y-2">
-                  <div className="h-4 bg-slate-700 rounded-lg shimmer w-3/4" />
-                  <div className="h-3 bg-slate-700 rounded-lg shimmer w-1/2" />
-                </div>
-              </div>
-            ))}
-          </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {accounts.map((acc) => {
-              const hasBooking = bookings.some((b) => b.accountId === acc.id);
-              return (
-                <div
-                  key={acc.id}
-                  className={`group bg-slate-800 rounded-xl p-4 flex items-center gap-3 border border-slate-700/50 card-hover ${
-                    hasBooking ? "ring-1 ring-emerald-500/30" : ""
-                  }`}
-                >
-                  <div
-                    className={`w-11 h-11 rounded-xl flex items-center justify-center text-white font-bold text-sm shrink-0 transition-all duration-200 ${
-                      hasBooking
-                        ? "bg-linear-to-br from-emerald-500 to-teal-600 shadow-lg shadow-emerald-500/20"
-                        : "bg-slate-700"
-                    }`}
-                  >
-                    {acc.displayName.charAt(0).toUpperCase()}
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-white text-sm font-semibold truncate">
-                      {acc.displayName}
-                    </p>
-                    <p className="text-slate-500 text-xs truncate">
-                      {acc.username}
-                    </p>
-                  </div>
-                  <div className="shrink-0">
-                    {hasBooking ? (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-emerald-500/10 text-emerald-400 text-xs font-medium">
-                        <CheckIcon className="w-3.5 h-3.5" />
-                        Ativa
-                      </span>
-                    ) : (
-                      <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-slate-700 text-slate-400 text-xs">
-                        Inativa
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
-          </div>
+          <AccountsStrip accounts={accounts} loading={accountsPending} />
         )}
       </section>
     </div>

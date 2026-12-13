@@ -45,6 +45,7 @@ export async function createAccount(userId: string, data: AddAccountRequest) {
 }
 
 export function removeAccount(userId: string, id: string) {
+  invalidateScheduleCache(userId);
   return repoDeleteAccount(userId, id);
 }
 
@@ -58,7 +59,26 @@ export function editAccount(
 
 // ── Schedule ──────────────────────────────────────────────────────────────────
 
-export async function getSchedule(
+// Schedule cache: the riotinto.pt scrape takes seconds (session refresh
+// per account + two court scrapes), so cache per user+week for 90s and
+// serve stale-while-revalidate beyond that. Booking mutations bust it.
+const SCHEDULE_TTL_MS = 90_000;
+const scheduleCache = new Map<
+  string,
+  { data: { courts: CourtSchedule[]; weekOffset: number }; expiresAt: number }
+>();
+const scheduleInflight = new Map<
+  string,
+  Promise<{ courts: CourtSchedule[]; weekOffset: number } | null>
+>();
+
+function invalidateScheduleCache(userId: string): void {
+  for (const key of scheduleCache.keys()) {
+    if (key.startsWith(`${userId}:`)) scheduleCache.delete(key);
+  }
+}
+
+async function fetchScheduleScrape(
   userId: string,
   weekOffset: number,
 ): Promise<{ courts: CourtSchedule[]; weekOffset: number } | null> {
@@ -116,6 +136,45 @@ export async function getSchedule(
   ]);
 
   return { courts: [court1, court2], weekOffset };
+}
+
+export async function getSchedule(
+  userId: string,
+  weekOffset: number,
+): Promise<{ courts: CourtSchedule[]; weekOffset: number } | null> {
+  const key = `${userId}:${weekOffset}`;
+  const entry = scheduleCache.get(key);
+
+  if (entry && entry.expiresAt > Date.now()) return entry.data;
+
+  const refresh = async () => {
+    const data = await fetchScheduleScrape(userId, weekOffset);
+    if (data) {
+      scheduleCache.set(key, {
+        data,
+        expiresAt: Date.now() + SCHEDULE_TTL_MS,
+      });
+    }
+    return data;
+  };
+
+  if (entry) {
+    // Stale-while-revalidate: serve instantly, refresh in background.
+    if (!scheduleInflight.has(key)) {
+      const pending = refresh()
+        .catch(() => null)
+        .finally(() => scheduleInflight.delete(key));
+      scheduleInflight.set(key, pending);
+    }
+    return entry.data;
+  }
+
+  const pending = scheduleInflight.get(key) ?? refresh();
+  scheduleInflight.set(
+    key,
+    pending.finally(() => scheduleInflight.delete(key)),
+  );
+  return pending;
 }
 
 // ── Bookings ──────────────────────────────────────────────────────────────────
@@ -186,6 +245,7 @@ export async function book(
   if (!result.success) {
     return { success: false, error: result.message ?? "Booking failed" };
   }
+  invalidateScheduleCache(userId);
   return { success: true };
 }
 
@@ -222,6 +282,7 @@ export async function cancel(
   if (!result.success) {
     return { success: false, error: result.message ?? "Cancel failed" };
   }
+  invalidateScheduleCache(userId);
   return { success: true };
 }
 
@@ -433,6 +494,8 @@ export async function bulkBook(
       }
     });
   }
+
+  if (result.success.length > 0) invalidateScheduleCache(userId);
 
   return result;
 }
