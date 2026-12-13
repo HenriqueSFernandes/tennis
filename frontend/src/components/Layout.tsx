@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { BallMark } from "./ui/BallMark";
@@ -23,6 +24,21 @@ const NAV_ITEMS = [
   { path: "/profile", label: "Perfil", icon: UserIcon },
 ] as const;
 
+function navIndex(pathname: string): number {
+  let best = -1;
+  let bestLen = -1;
+  NAV_ITEMS.forEach((item, i) => {
+    if (
+      (pathname === item.path || pathname.startsWith(`${item.path}/`)) &&
+      item.path.length > bestLen
+    ) {
+      best = i;
+      bestLen = item.path.length;
+    }
+  });
+  return best === -1 ? 0 : best;
+}
+
 function isActivePath(pathname: string, itemPath: string): boolean {
   return pathname === itemPath || pathname.startsWith(`${itemPath}/`);
 }
@@ -40,6 +56,19 @@ export function Layout() {
   const { signOut, user } = useAuth();
   const location = useLocation();
   const navigate = useNavigate();
+
+  // Page transition direction from nav order (mobile slide, desktop rise).
+  const currentIndex = navIndex(location.pathname);
+  const prevIndexRef = useRef(currentIndex);
+  const direction =
+    currentIndex > prevIndexRef.current
+      ? 1
+      : currentIndex < prevIndexRef.current
+        ? -1
+        : 0;
+  useEffect(() => {
+    prevIndexRef.current = currentIndex;
+  }, [currentIndex]);
 
   const handleSignOut = async () => {
     await signOut();
@@ -170,7 +199,16 @@ export function Layout() {
         </header>
 
         <main className="flex-1 pb-20 lg:pb-0">
-          <div key={location.pathname} className="page-enter">
+          <div
+            key={location.pathname}
+            className={
+              direction > 0
+                ? "page-slide-next"
+                : direction < 0
+                  ? "page-slide-prev"
+                  : "page-enter"
+            }
+          >
             <Outlet />
           </div>
         </main>
