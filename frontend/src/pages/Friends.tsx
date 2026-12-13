@@ -152,7 +152,11 @@ export function Friends() {
     <div className="mx-auto w-full max-w-2xl space-y-8 px-5 py-6 sm:px-8 sm:py-8">
       <PageHeader
         title="Amigos"
-        subtitle={`${friends.length} ${friends.length !== 1 ? "amigos" : "amigo"}`}
+        subtitle={
+          loading
+            ? "A carregar…"
+            : `${friends.length} ${friends.length !== 1 ? "amigos" : "amigo"}`
+        }
         actions={
           <button
             onClick={loadData}
@@ -177,22 +181,29 @@ export function Friends() {
           <span className="text-[14px]">
             Mostrar as minhas reservas aos amigos
           </span>
-          <button
-            onClick={() => handlePrivacyToggle(!showBookings)}
-            className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 ease-snap ${
-              showBookings ? "bg-court" : "bg-ink/15"
-            }`}
-            role="switch"
-            aria-checked={showBookings}
-            aria-label="Mostrar as minhas reservas aos amigos"
-            type="button"
-          >
-            <span
-              className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full border border-ink/10 bg-field transition-transform duration-200 ease-snap ${
-                showBookings ? "translate-x-4" : "translate-x-0"
-              }`}
+          {!profile ? (
+            <div
+              className="campo-skeleton h-5 w-9 shrink-0 rounded-full"
+              aria-hidden="true"
             />
-          </button>
+          ) : (
+            <button
+              onClick={() => handlePrivacyToggle(!showBookings)}
+              className={`relative h-5 w-9 shrink-0 rounded-full transition-colors duration-200 ease-snap ${
+                showBookings ? "bg-court" : "bg-ink/15"
+              }`}
+              role="switch"
+              aria-checked={showBookings}
+              aria-label="Mostrar as minhas reservas aos amigos"
+              type="button"
+            >
+              <span
+                className={`absolute top-0.5 left-0.5 h-4 w-4 rounded-full border border-ink/10 bg-field transition-transform duration-200 ease-snap ${
+                  showBookings ? "translate-x-4" : "translate-x-0"
+                }`}
+              />
+            </button>
+          )}
         </div>
       </section>
 
@@ -220,6 +231,23 @@ export function Friends() {
             {searching ? "…" : "Pesquisar"}
           </button>
         </div>
+
+        {searching && (
+          <div
+            className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream"
+            aria-hidden="true"
+          >
+            {[1, 2].map((i) => (
+              <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+                <div className="flex-1 space-y-2">
+                  <div className="campo-skeleton h-3.5 w-1/3 rounded-sm" />
+                  <div className="campo-skeleton h-3 w-1/4 rounded-sm" />
+                </div>
+                <div className="campo-skeleton h-6 w-20 rounded-sm" />
+              </div>
+            ))}
+          </div>
+        )}
 
         {searchResults.length > 0 && (
           <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
@@ -250,6 +278,26 @@ export function Friends() {
       </section>
 
       {/* Incoming requests */}
+      {loading && (
+        <section className="space-y-3" aria-hidden="true">
+          <SectionHeading>Pedidos pendentes</SectionHeading>
+          <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
+            {[1, 2].map((i) => (
+              <div
+                key={i}
+                className="flex items-center justify-between px-4 py-3.5"
+              >
+                <div className="campo-skeleton h-3.5 w-32 rounded-sm" />
+                <div className="flex gap-2">
+                  <div className="campo-skeleton h-6 w-16 rounded-sm" />
+                  <div className="campo-skeleton h-6 w-16 rounded-sm" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {incomingRequests.length > 0 && (
         <section className="space-y-3">
           <SectionHeading>Pedidos pendentes</SectionHeading>
@@ -285,6 +333,18 @@ export function Friends() {
       )}
 
       {/* Outgoing requests */}
+      {loading && (
+        <section className="space-y-3" aria-hidden="true">
+          <SectionHeading>Pedidos enviados</SectionHeading>
+          <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
+            <div className="flex items-center justify-between px-4 py-3.5">
+              <div className="campo-skeleton h-3.5 w-32 rounded-sm" />
+              <div className="campo-skeleton h-3 w-16 rounded-sm" />
+            </div>
+          </div>
+        </section>
+      )}
+
       {outgoingRequests.length > 0 && (
         <section className="space-y-3">
           <SectionHeading>Pedidos enviados</SectionHeading>

@@ -327,7 +327,10 @@ export function Schedule() {
             <span className="flex items-center gap-2">
               Reservas de amigos
               {loadingFriends && (
-                <span className="campo-pulse inline-block h-2 w-2 rounded-full bg-ink/30" />
+                <span
+                  className="campo-skeleton inline-block h-3 w-16 rounded-sm"
+                  aria-hidden="true"
+                />
               )}
               {showFriendBookings && friendBookings.length > 0 && (
                 <span className="text-ink/35">· {friendBookings.length}</span>

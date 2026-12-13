@@ -163,9 +163,11 @@ export function Dashboard() {
       <PageHeader
         title="Dashboard"
         subtitle={
-          bookings.length > 0
-            ? `${bookings.length} reserva${bookings.length !== 1 ? "s" : ""} ativa${bookings.length !== 1 ? "s" : ""}`
-            : "Sem reservas ativas"
+          loading
+            ? "A carregar…"
+            : bookings.length > 0
+              ? `${bookings.length} reserva${bookings.length !== 1 ? "s" : ""} ativa${bookings.length !== 1 ? "s" : ""}`
+              : "Sem reservas ativas"
         }
         actions={
           <>
@@ -248,6 +250,24 @@ export function Dashboard() {
       </section>
 
       {/* Favorites */}
+      {loading && (
+        <section className="space-y-3" aria-hidden="true">
+          <SectionHeading>Favoritos</SectionHeading>
+          <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
+            {[1, 2].map((i) => (
+              <div key={i} className="space-y-2.5 px-4 py-3.5">
+                <div className="campo-skeleton h-3.5 w-44 rounded-sm" />
+                <div className="campo-skeleton h-3 w-64 max-w-full rounded-sm" />
+                <div className="flex gap-2 pt-1">
+                  <div className="campo-skeleton h-5 w-28 rounded-sm" />
+                  <div className="campo-skeleton h-5 w-24 rounded-sm" />
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+      )}
+
       {!loading && favorites.length === 0 && (
         <section className="entrance space-y-3">
           <SectionHeading>Favoritos</SectionHeading>
