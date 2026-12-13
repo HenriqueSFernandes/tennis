@@ -364,6 +364,12 @@ export function Schedule() {
           accountName={cancelAccountName}
           onConfirm={handleCancel}
           onCancel={() => setCancelSlot(null)}
+          onFavorite={() => {
+            setAddFavoriteSlot(cancelSlot);
+            setAddFavoriteCourtId(cancelCourtId);
+            setCancelSlot(null);
+            setCancelCourtId(null);
+          }}
         />
       )}
 

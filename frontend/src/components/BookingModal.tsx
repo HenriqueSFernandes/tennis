@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { DAY_NAMES } from "../core/utils";
 import type { AccountSummary, ScheduleSlot } from "../types";
-import { AlertIcon, CheckIcon, SpinnerIcon, XIcon } from "./ui";
+import { AlertIcon, CheckIcon, SpinnerIcon, StarIcon, XIcon } from "./ui";
 import { AccountPicker } from "./ui/AccountPicker";
 import { DetailRow, Modal } from "./ui/Modal";
 
@@ -138,6 +138,7 @@ interface CancelModalProps {
   accountName: string;
   onConfirm: () => Promise<void>;
   onCancel: () => void;
+  onFavorite?: () => void;
 }
 
 export function CancelModal({
@@ -146,6 +147,7 @@ export function CancelModal({
   accountName,
   onConfirm,
   onCancel,
+  onFavorite,
 }: CancelModalProps) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -183,6 +185,18 @@ export function CancelModal({
         Tem a certeza que deseja cancelar esta reserva?{" "}
         <span className="text-ink/50">Esta ação não pode ser desfeita.</span>
       </p>
+
+      {onFavorite && (
+        <button
+          type="button"
+          onClick={onFavorite}
+          disabled={loading}
+          className="flex w-full items-center justify-center gap-2 rounded-md border border-court/30 bg-court/10 py-2.5 text-[14px] font-medium text-court transition-[transform,background-color] duration-150 ease-snap hover:bg-court/20 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+        >
+          <StarIcon className="h-4 w-4" />
+          Guardar nos favoritos
+        </button>
+      )}
 
       {error && <ErrorNote message={error} />}
 
