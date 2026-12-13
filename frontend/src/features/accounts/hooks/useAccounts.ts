@@ -1,9 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../AuthContext";
-import type {
-  AddAccountRequest,
-  UpdateAccountRequest,
-} from "../../../types";
+import type { AddAccountRequest, UpdateAccountRequest } from "../../../types";
 import {
   addAccount as apiAddAccount,
   deleteAccount as apiDeleteAccount,
