@@ -20,7 +20,7 @@ interface FavoritesSectionProps {
 }
 
 function autoName(fav: Favorite): string {
-  return `Campo ${fav.courtId} — ${DAY_NAMES[fav.dayOfWeek]} ${fav.time}`;
+  return `Campo ${fav.courtId} · ${DAY_NAMES[fav.dayOfWeek]} ${fav.time}`;
 }
 
 function weekMark(week: FavoriteWithAvailability["thisWeek"]): string {

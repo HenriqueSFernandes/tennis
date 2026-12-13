@@ -179,7 +179,7 @@ export function BulkBookModal({
     if (!fav) return "?";
     return (
       fav.name ??
-      `Campo ${fav.courtId} — ${DAY_NAMES[fav.dayOfWeek]} ${fav.time}`
+      `Campo ${fav.courtId} · ${DAY_NAMES[fav.dayOfWeek]} ${fav.time}`
     );
   }
 
