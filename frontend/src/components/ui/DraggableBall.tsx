@@ -94,9 +94,9 @@ export function DraggableBall() {
     if (!scope || !el) return;
 
     // Layout origin (where the ball sits in the wordmark). Any element
-    // containing that point is an ancestor (the h1, the brand section) —
-    // including those as colliders would put invisible walls at the
-    // title block's edges, exactly where RIO/TINTO start.
+    // containing that point must never be a collider — that is what put
+    // invisible walls at the title block's edges (where RIO/TINTO start)
+    // when h1/section rects were collected.
     const rect = el.getBoundingClientRect();
     const originX = rect.left + rect.width / 2 - pos.current.x;
     const originY = rect.top + rect.height / 2 - pos.current.y;
@@ -123,7 +123,10 @@ export function DraggableBall() {
       }
     }
 
-    const els = scope.querySelectorAll("h1, section, input, button, a, footer");
+    // Only concrete form elements collide — no section/footer rects, so
+    // the panel divider lines aren't invisible walls. The ball still
+    // bumps into inputs, buttons, links and labels (and the letters).
+    const els = scope.querySelectorAll("input, button, a, label");
     colliders.current = [...els]
       .map((node) => {
         const r = node.getBoundingClientRect();
