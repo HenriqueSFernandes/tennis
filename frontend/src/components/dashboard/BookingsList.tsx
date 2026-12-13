@@ -65,8 +65,9 @@ export function BookingsList({
               </span>
               {today && (
                 <span className="flex items-center gap-1.5">
-                  <span className="ball-dot" />
-                  <span className="sr-only">Hoje</span>
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-court">
+                    Hoje
+                  </span>
                 </span>
               )}
               <span className="text-[13px] text-ink/60">Campo {b.courtId}</span>

@@ -23,14 +23,11 @@ function autoName(fav: Favorite): string {
   return `Campo ${fav.courtId} — ${DAY_NAMES[fav.dayOfWeek]} ${fav.time}`;
 }
 
-function weekMark(week: FavoriteWithAvailability["thisWeek"]): {
-  dot: string;
-  label: string;
-} {
-  if (week.isPast) return { dot: "bg-ink/15", label: "Já passou" };
-  if (week.isOurBooking) return { dot: "bg-optic", label: "Já reservado" };
-  if (week.isAvailable) return { dot: "bg-court", label: "Livre" };
-  return { dot: "bg-alert-text/60", label: "Ocupado" };
+function weekMark(week: FavoriteWithAvailability["thisWeek"]): string {
+  if (week.isPast) return "Já passou";
+  if (week.isOurBooking) return "Já reservado";
+  if (week.isAvailable) return "Livre";
+  return "Ocupado";
 }
 
 export function FavoritesSection({
@@ -158,7 +155,6 @@ export function FavoritesSection({
                       className="flex items-center gap-1.5 rounded-sm border border-court/30 bg-court/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-court transition-colors duration-150 ease-snap hover:bg-court/20 active:scale-[0.97]"
                       type="button"
                     >
-                      <span className="h-1.5 w-1.5 rounded-full bg-court" />
                       Reservar · {label}
                     </button>
                   ) : (
@@ -166,10 +162,7 @@ export function FavoritesSection({
                       key={label}
                       className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink/45"
                     >
-                      <span
-                        className={`h-1.5 w-1.5 rounded-full ${mark.dot}`}
-                      />
-                      {label}: {mark.label}
+                      {label}: {mark}
                     </span>
                   ),
                 )}

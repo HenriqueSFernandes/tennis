@@ -479,15 +479,6 @@ html.dark .glass-chip {
   }
 }
 
-.ball-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 9999px;
-  background: var(--color-optic);
-  box-shadow: inset 0 0 0 1px
-    color-mix(in oklab, var(--color-ink) 25%, transparent);
-}
-
 @keyframes pageEnter {
   from {
     opacity: 0;

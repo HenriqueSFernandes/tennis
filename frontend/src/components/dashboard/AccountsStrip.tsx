@@ -58,14 +58,11 @@ export function AccountsStrip({
                 {acc.username}
               </span>
             </span>
-            <span
-              className={`flex h-4 w-4 shrink-0 items-center justify-center ${
-                active ? "" : "opacity-0"
-              }`}
-              title={active ? "Com reserva ativa" : undefined}
-            >
-              <span className="ball-dot" />
-            </span>
+            {active && (
+              <span className="shrink-0 font-mono text-[10px] uppercase tracking-[0.12em] text-court">
+                Ativa
+              </span>
+            )}
           </Link>
         );
       })}

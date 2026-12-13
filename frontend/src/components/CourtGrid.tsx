@@ -137,7 +137,6 @@ export function CourtGrid({
                       }`}
                     >
                       {dd}/{mm}
-                      {today && <span className="ball-dot" />}
                     </div>
                   </th>
                 );
@@ -252,14 +251,11 @@ export function CourtGrid({
                         slot.bookedByName !== "**" &&
                         slot.bookedByName.trim() !== "" ? (
                         <span className="flex flex-col items-center gap-0.5">
-                          <span className="h-1.5 w-1.5 rounded-full bg-alert-text/40" />
                           <span className="max-w-full truncate font-mono text-[10px]">
                             {firstName(slot.bookedByName)}
                           </span>
                         </span>
-                      ) : (
-                        <span className="h-1.5 w-1.5 rounded-full bg-alert-text/40" />
-                      );
+                      ) : null;
                     }
                     if (past) return <span>—</span>;
                     return (
@@ -295,7 +291,7 @@ export function CourtGrid({
           className="border border-court/50 bg-court/10"
           label="Amigo"
         />
-        <LegendSwatch className="bg-alert-surface/60" dot label="Ocupado" />
+        <LegendSwatch className="bg-alert-surface/60" label="Ocupado" />
         <LegendSwatch className="border border-ink/10 bg-field" label="Livre" />
         <LegendSwatch
           className="border border-optic bg-optic/25"
@@ -310,19 +306,13 @@ export function CourtGrid({
 function LegendSwatch({
   className,
   label,
-  dot,
 }: {
   className: string;
   label: string;
-  dot?: boolean;
 }) {
   return (
     <span className="flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.08em] text-ink/45">
-      <span
-        className={`flex h-3 w-3 items-center justify-center rounded-sm ${className}`}
-      >
-        {dot && <span className="h-1 w-1 rounded-full bg-alert-text/40" />}
-      </span>
+      <span className={`h-3 w-3 rounded-sm ${className}`} />
       {label}
     </span>
   );

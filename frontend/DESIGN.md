@@ -92,6 +92,23 @@ Mechanics:
   pointers only) lifts 1px and deepens the shadow. Night mode dims the
   catch-light (`white/12`) and deepens the shadow to `black/40`.
 
+## Banned motifs — no ball dots, ever
+
+**The user fucking hates the ball dots.** The small round ball used as a
+status or decoration marker — today markers, active-account dots,
+week-state dots, legend dots, booked-cell dots — is banned outright.
+They read as AI slop. Do not reintroduce them in any color, size or
+context, and do not let a future redesign resurrect them.
+
+Status is **written out in words** instead: `HOJE`, `ATIVA`,
+`Esta semana: Já reservado`. If a marker is truly needed, use text, a
+bar, or a square from the existing palette — never a round ball.
+
+The single exception is the `BallMark` as a *logo*: the login wordmark
+period, the rail logo, and the loading-screen bounce. It is a brand
+mark, not a bullet — never shrink it into a status dot, and never use
+it as decoration anywhere else.
+
 ## Voice
 
 pt-PT, "tu". Short and scoreboard-like: **Reserva. Joga. Repete.**
