@@ -5,8 +5,8 @@
 # Rio Tinto Tennis
 
 <p align="center">
-  <a href="https://status.henriquesf.me/endpoints/public_tennis"><img src="https://img.shields.io/website?url=https%3A%2F%2Ftennis.henriquesf.me&label=frontend&up_message=up&down_message=down&up_color=2e5b3e&down_color=991b1b" alt="Frontend uptime"></a>
-  <a href="https://status.henriquesf.me/endpoints/public_tennis-api"><img src="https://img.shields.io/website?url=https%3A%2F%2Fapi.tennis.henriquesf.me&label=api&up_message=up&down_message=down&up_color=2e5b3e&down_color=991b1b" alt="API uptime"></a>
+  <a href="https://status.henriquesf.me/endpoints/public_tennis"><img src="https://status.henriquesf.me/api/v1/endpoints/public_tennis/uptimes/7d/badge.svg" alt="Frontend uptime (7 days)"></a>
+  <a href="https://status.henriquesf.me/endpoints/public_tennis-api"><img src="https://status.henriquesf.me/api/v1/endpoints/public_tennis-api/uptimes/7d/badge.svg" alt="API uptime (7 days)"></a>
   <a href="https://github.com/HenriqueSFernandes/tennis/actions/workflows/lint.yml"><img src="https://img.shields.io/github/actions/workflow/status/HenriqueSFernandes/tennis/lint.yml?branch=dev&label=CI" alt="CI status"></a>
   <a href="https://github.com/HenriqueSFernandes/tennis/releases"><img src="https://img.shields.io/github/v/release/HenriqueSFernandes/tennis?label=release" alt="Latest release"></a>
   <a href="https://github.com/HenriqueSFernandes/tennis/stargazers"><img src="https://img.shields.io/github/stars/HenriqueSFernandes/tennis?style=flat" alt="GitHub stars"></a>
