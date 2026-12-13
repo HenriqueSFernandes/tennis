@@ -3,10 +3,12 @@
 import { useEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import { exportBookings as apiExportBookings } from "../features/bookings/api";
 import {
-  exportBookings as apiExportBookings,
+  deleteFavorite as apiDeleteFavorite,
   getFavorites as apiGetFavorites,
-} from "../api";
+  updateFavorite as apiUpdateFavorite,
+} from "../features/favorites/api";
 import { BulkBookModal } from "../components/BulkBookModal";
 import { FavoritesSection } from "../components/FavoritesSection";
 import {
@@ -23,12 +25,17 @@ import {
 } from "../components/ui";
 import { computeDateForWeek, isDateToday, parseDate } from "../core/utils";
 import { useDataCache } from "../DataCacheContext";
+import {
+  activeBookings,
+  withAvailability,
+  type ScheduleWeek,
+} from "../features/favorites/availability";
 import type {
   AccountSummary,
+  CourtSchedule,
   CurrentBookingInfo,
   Favorite,
   FavoriteWithAvailability,
-  WeekAvailability,
 } from "../types";
 
 const _DAY_NAMES = [
@@ -41,20 +48,6 @@ const _DAY_NAMES = [
   "Domingo",
 ];
 
-interface ScheduleData {
-  weekOffset: number;
-  courts: {
-    courtId: number;
-    slots: {
-      dayIndex: number;
-      time: string;
-      bookedBy: string | null;
-      isOurs: boolean;
-      ourAccountId: string | null;
-    }[];
-  }[];
-}
-
 export function Dashboard() {
   const navigate = useNavigate();
   const { isAuthenticated, isLoading: authLoading } = useAuth();
@@ -62,7 +55,7 @@ export function Dashboard() {
   const [bookings, setBookings] = useState<CurrentBookingInfo[]>([]);
   const [accounts, setAccounts] = useState<AccountSummary[]>([]);
   const [favorites, setFavorites] = useState<Favorite[]>([]);
-  const [schedules, setSchedules] = useState<ScheduleData[]>([]);
+  const [schedules, setSchedules] = useState<ScheduleWeek[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [exporting, setExporting] = useState(false);
@@ -79,50 +72,20 @@ export function Dashboard() {
         apiGetFavorites(),
       ]);
 
-      setSchedules([
+      const weeks: ScheduleWeek[] = [
         { weekOffset: 0, courts: s0.courts },
         { weekOffset: 1, courts: s1.courts },
-      ]);
-
-      const allSlots = [s0, s1].flatMap((s) =>
-        s.courts.flatMap((court) =>
-          court.slots
-            .filter((slot) => slot.isOurs)
-            .map((slot) => {
-              const acc = a.find((ac) => ac.id === slot.ourAccountId);
-              return {
-                accountId: slot.ourAccountId ?? "",
-                username: acc?.username ?? slot.bookedBy ?? "",
-                displayName: acc?.displayName ?? slot.bookedBy ?? "",
-                courtId: court.courtId,
-                booking: {
-                  nome: slot.bookedByName ?? "",
-                  date: slot.date,
-                  time: slot.time,
-                },
-              };
-            }),
-        ),
+      ];
+      setSchedules(weeks);
+      setBookings(
+        activeBookings(weeks, a).map((b) => ({
+          accountId: b.accountId,
+          username: b.username,
+          displayName: b.displayName,
+          courtId: b.courtId,
+          booking: { nome: "", date: b.date, time: b.time },
+        })),
       );
-
-      const now = new Date();
-      const sorted = allSlots
-        .filter((x) => {
-          const [dd = 0, mm = 1, yyyy = 1970] = x.booking.date
-            .split("-")
-            .map(Number);
-          const [hh = 0, min = 0] = x.booking.time.split(":").map(Number);
-          const expiresAt = new Date(yyyy, mm - 1, dd, hh + 1, min);
-          return expiresAt > now;
-        })
-        .sort((x, y) => {
-          const dateA = x.booking.date.split("-").reverse().join("");
-          const dateB = y.booking.date.split("-").reverse().join("");
-          if (dateA !== dateB) return dateA.localeCompare(dateB);
-          return (x.booking.time ?? "").localeCompare(y.booking.time ?? "");
-        });
-
-      setBookings(sorted);
       setAccounts(a);
       setFavorites(f);
     } catch (e) {
@@ -180,139 +143,6 @@ export function Dashboard() {
     }
   };
 
-  function computeFavoritesWithAvailability(): FavoriteWithAvailability[] {
-    const withAvailability = favorites.map((fav) => {
-      const thisWeekDate = computeDateForWeek(0, fav.dayOfWeek);
-      const nextWeekDate = computeDateForWeek(1, fav.dayOfWeek);
-
-      const thisWeekAvail = getWeekAvailability(fav, 0, thisWeekDate);
-      const nextWeekAvail = getWeekAvailability(fav, 1, nextWeekDate);
-
-      const aDate = parseDate(thisWeekDate);
-      const bDate = parseDate(nextWeekDate);
-      const nextDate =
-        aDate && bDate
-          ? aDate <= bDate
-            ? thisWeekDate
-            : nextWeekDate
-          : thisWeekDate;
-
-      return {
-        ...fav,
-        thisWeek: {
-          ...thisWeekAvail,
-          weekOffset: 0,
-          date: thisWeekDate,
-        },
-        nextWeek: {
-          ...nextWeekAvail,
-          weekOffset: 1,
-          date: nextWeekDate,
-        },
-        nextDate,
-      };
-    });
-
-    return withAvailability.sort((a, b) => {
-      const aDate = parseDate(a.nextDate);
-      const bDate = parseDate(b.nextDate);
-
-      if (aDate && bDate && aDate.getTime() !== bDate.getTime()) {
-        return aDate.getTime() - bDate.getTime();
-      }
-
-      if (a.time !== b.time) {
-        return a.time.localeCompare(b.time);
-      }
-
-      if (a.courtId !== b.courtId) {
-        return a.courtId - b.courtId;
-      }
-
-      const aAccount = accounts.find((acc) => acc.id === a.accountId);
-      const bAccount = accounts.find((acc) => acc.id === b.accountId);
-      const aName = aAccount?.displayName ?? "";
-      const bName = bAccount?.displayName ?? "";
-      return aName.localeCompare(bName);
-    });
-  }
-
-  function getWeekAvailability(
-    fav: Favorite,
-    weekOffset: number,
-    dateStr: string,
-  ): Omit<WeekAvailability, "weekOffset" | "date"> {
-    const [day, month, year] = dateStr.split("-").map(Number);
-    const slotDate = new Date(year ?? 0, (month ?? 1) - 1, day ?? 0);
-    const today = new Date();
-    today.setHours(0, 0, 0, 0);
-    const isPast = slotDate.getTime() < today.getTime();
-
-    const sched = schedules.find((s) => s.weekOffset === weekOffset);
-    if (!sched) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: false,
-        isPast,
-      };
-    }
-
-    const court = sched.courts.find((c) => c.courtId === fav.courtId);
-    if (!court) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: false,
-        isPast,
-      };
-    }
-
-    const slot = court.slots.find(
-      (s) => s.dayIndex === fav.dayOfWeek && s.time === fav.time,
-    );
-    if (!slot) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: false,
-        isPast,
-      };
-    }
-
-    if (isPast) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: false,
-        isPast: true,
-      };
-    }
-
-    if (slot.isOurs) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: false,
-        isOurBooking: true,
-        isPast: false,
-      };
-    }
-    if (slot.bookedBy) {
-      return {
-        isAvailable: false,
-        isBookedByOthers: true,
-        isOurBooking: false,
-        isPast: false,
-      };
-    }
-    return {
-      isAvailable: true,
-      isBookedByOthers: false,
-      isOurBooking: false,
-      isPast: false,
-    };
-  }
-
   async function handleBookFavorite(
     fav: FavoriteWithAvailability,
     weekOffset: number,
@@ -330,16 +160,16 @@ export function Dashboard() {
   }
 
   async function handleDeleteFavorite(id: string) {
-    const { deleteFavorite } = await import("../api");
-    await deleteFavorite(id);
+    
+    await apiDeleteFavorite(id);
     const f = await apiGetFavorites();
     setFavorites(f);
   }
 
   async function handleUpdateFavoriteName(id: string, name: string) {
     // Import directly to avoid circular dependency
-    const { updateFavorite } = await import("../api");
-    await updateFavorite(id, { name });
+    
+    await apiUpdateFavorite(id, { name });
     const f = await apiGetFavorites();
     setFavorites(f);
   }
@@ -478,7 +308,7 @@ export function Dashboard() {
       {/* Favorites Section */}
       {!loading && favorites.length > 0 && (
         <FavoritesSection
-          favorites={computeFavoritesWithAvailability()}
+          favorites={withAvailability(favorites, schedules, accounts)}
           accounts={accounts.map((a) => ({
             id: a.id,
             displayName: a.displayName,
@@ -493,7 +323,7 @@ export function Dashboard() {
       {/* Bulk Book Modal */}
       {showBulkBookModal && (
         <BulkBookModal
-          favorites={computeFavoritesWithAvailability()}
+          favorites={withAvailability(favorites, schedules, accounts)}
           accounts={accounts}
           onClose={() => setShowBulkBookModal(false)}
           onSuccess={() => {

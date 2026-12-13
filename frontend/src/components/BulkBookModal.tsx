@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
-import { bulkBook } from "../api";
+import { bulkBook } from "../features/favorites/api";
 import type {
   AccountSummary,
   BulkBookItem,
