@@ -108,5 +108,5 @@ Server state on the frontend goes through TanStack Query (`frontend/src/features
 
 ## Notes
 
-- There are no tests in this repo. CI runs Biome, and that is the whole gate.
-- Code style, naming, and the design tokens live in `AGENTS.md` and `frontend/DESIGN.md`. The short version: no ball dots. The user hates them.
+- There are no tests, no beta, no staging. Bugs are found in prod. CI runs Biome tho.
+- Code style, naming, and the design tokens live in `AGENTS.md` and `frontend/DESIGN.md`.
