@@ -1,4 +1,4 @@
-// Error alert component
+// Error alert component — Campo alert tokens, flip with the theme.
 
 import { AlertIcon } from "./Icons";
 
@@ -10,10 +10,11 @@ interface ErrorAlertProps {
 export function ErrorAlert({ message, className = "" }: ErrorAlertProps) {
   return (
     <div
-      className={`bg-red-500/10 border border-red-500/30 text-red-200 rounded-xl p-4 text-sm flex items-start gap-3 animate-shake ${className}`}
+      role="alert"
+      className={`error-reveal flex items-start gap-2.5 rounded-md border border-alert-text/15 bg-alert-surface px-3.5 py-3 ${className}`}
     >
-      <AlertIcon className="w-5 h-5 shrink-0 mt-0.5" />
-      {message}
+      <AlertIcon className="mt-px h-4 w-4 shrink-0 text-alert-text/70" />
+      <p className="text-[13px] leading-snug text-alert-text">{message}</p>
     </div>
   );
 }

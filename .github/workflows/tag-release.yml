@@ -7,9 +7,6 @@ on:
     branches:
       - main
 
-permissions:
-  contents: write
-
 concurrency:
   group: tag-release-${{ github.event.pull_request.number }}
   cancel-in-progress: false
@@ -23,6 +20,8 @@ jobs:
       github.event.pull_request.head.ref == 'dev' &&
       startsWith(github.event.pull_request.title, 'release:')
     runs-on: ubuntu-latest
+    permissions:
+      contents: write # push the tag
     outputs:
       version: ${{ steps.tag.outputs.version }}
     steps:
@@ -59,5 +58,33 @@ jobs:
     uses: ./.github/workflows/release.yml
     with:
       tag: ${{ needs.tag.outputs.version }}
+    secrets:
+      REGISTRY_USERNAME: ${{ secrets.REGISTRY_USERNAME }}
+      REGISTRY_PASSWORD: ${{ secrets.REGISTRY_PASSWORD }}
+      VITE_API_URL: ${{ secrets.VITE_API_URL }}
     permissions:
       contents: read
+
+  # Create the GitHub Release associated with the tag once the images are
+  # published, with notes generated from the merged PRs since the last tag.
+  github-release:
+    needs: [tag, release]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # create the release
+    steps:
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          VERSION: ${{ needs.tag.outputs.version }}
+        run: |
+          set -euo pipefail
+          if gh release view "${VERSION}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            echo "GitHub Release ${VERSION} already exists — skipping."
+            exit 0
+          fi
+          gh release create "${VERSION}" \
+            --repo "${{ github.repository }}" \
+            --title "${VERSION}" \
+            --generate-notes \
+            --notes "Images published: registry.henriquesf.me/tennis/tennis-api:${VERSION} and registry.henriquesf.me/tennis/tennis-frontend:${VERSION} (plus latest). Deploy manually: ssh to contabo and pull."

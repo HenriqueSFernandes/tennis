@@ -14,6 +14,16 @@ on:
         description: "Version tag to build and publish, e.g. v0.1.0"
         required: true
         type: string
+    secrets:
+      REGISTRY_USERNAME:
+        description: "Registry login user"
+        required: true
+      REGISTRY_PASSWORD:
+        description: "Registry login password/token"
+        required: true
+      VITE_API_URL:
+        description: "API base URL baked into the frontend build"
+        required: true
   workflow_dispatch:
     inputs:
       tag:
@@ -34,9 +44,11 @@ jobs:
     steps:
       - name: Resolve version
         id: ver
+        env:
+          TAG_INPUT: ${{ inputs.tag || github.ref_name }}
         run: |
           set -euo pipefail
-          version="${{ inputs.tag || github.ref_name }}"
+          version="${TAG_INPUT}"
           case "${version}" in
             v*) ;;
             *) echo "::error::expected a vX.Y.Z tag, got '${version}'"; exit 1 ;;

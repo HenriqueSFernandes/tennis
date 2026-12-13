@@ -1,4 +1,29 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/index.css";
+
+/* ── Campo design language ────────────────────────────────────────────
+   Surfaces: paper (page) / cream (raised). Ink: green-tinted near-black.
+   Court: deep green for primary actions. Optic: tennis-ball yellow-green,
+   accents only (focus, ball mark). Hairlines = ink at 10%. Type: Archivo
+   variable — expanded+black for display, mono for meta labels. Shape is
+   sharp (≤6px radius); motion uses --ease-snap, 120–400ms, press 0.98. */
+
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f2efe6;
+  --color-cream: #faf8f1;
+  --color-ink: #1c2419;
+  --color-court: #2e5b3e;
+  --color-court-deep: #234830;
+  --color-optic: #d8f34f;
+
+  --color-field: #ffffff;
+  --color-alert-surface: #fef2f2;
+  --color-alert-text: #991b1b;
+
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+}
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
@@ -18,38 +43,13 @@
   }
 }
 
-@utility card-hover {
-  /* Card hover lift effect */
-  @apply transition-all duration-300 ease-out;
-  &:hover {
-    @apply -translate-y-0.5 shadow-xl shadow-black/20;
-  }
+@utility campo-pulse {
+  animation: opacity-pulse 1.6s ease infinite;
 }
 
-@utility btn-press {
-  /* Button press effect */
-  @apply active:scale-95 transition-transform duration-100;
-}
-
-@utility shimmer {
-  /* Shimmer loading animation */
-  @apply animate-pulse bg-linear-to-r from-slate-800 via-slate-700 to-slate-800;
-  background-size: 200% 100%;
-}
-
-@utility glass {
-  /* Glass effect */
-  @apply bg-slate-800/80 backdrop-blur-xl border border-slate-700/50;
-}
-
-@utility text-gradient {
-  /* Text gradient */
-  @apply bg-linear-to-r from-emerald-400 to-teal-400 bg-clip-text text-transparent;
-}
-
-@utility focus-ring {
-  /* Focus ring utility */
-  @apply focus:outline-hidden focus:ring-2 focus:ring-emerald-500/50 focus:ring-offset-2 focus:ring-offset-slate-900;
+@utility campo-skeleton {
+  background-color: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  animation: opacity-pulse 1.6s ease infinite;
 }
 
 @utility fade-in {
@@ -67,15 +67,6 @@
   animation: slideUp 0.3s ease-out;
 }
 
-@utility glow-emerald {
-  /* Glow effects */
-  box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.4);
-}
-
-@utility glow-rose {
-  box-shadow: 0 0 20px -5px rgba(244, 63, 94, 0.4);
-}
-
 @layer utilities {
   /* ── Base & Design Tokens ────────────────────────────────────────── */
 
@@ -87,14 +78,35 @@
 }
 
 @layer base {
+  /* Root background follows Campo so overscroll/rubber-banding never
+     reveals the legacy slate under a Campo page. */
+  html {
+    background-color: var(--color-paper);
+    color-scheme: light;
+  }
+
+  /* Night court: tokens flip in place — every utility that references them
+     (bg-paper, text-ink, border-ink/10, …) restyles with no extra CSS. */
+  html.dark {
+    color-scheme: dark;
+    --color-paper: #141914;
+    --color-cream: #1a211b;
+    --color-field: #20261f;
+    --color-ink: #ece9de;
+    --color-court: #3e7c55;
+    --color-court-deep: #4a9163;
+    --color-alert-surface: #2b1715;
+    --color-alert-text: #f0968f;
+  }
+
   body {
-    @apply bg-slate-900 text-slate-100;
+    @apply bg-paper text-ink;
     font-feature-settings: "cv11", "ss01";
   }
 
   /* Improved focus ring for accessibility */
   :focus-visible {
-    @apply outline-hidden ring-2 ring-emerald-500 ring-offset-2 ring-offset-slate-900;
+    @apply outline-hidden ring-2 ring-court/50 ring-offset-2 ring-offset-paper;
   }
 }
 
@@ -111,14 +123,14 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #334155;
+    background: color-mix(in oklab, var(--color-ink) 25%, transparent);
     border-radius: 4px;
     border: 2px solid transparent;
     background-clip: content-box;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #475569;
+    background: color-mix(in oklab, var(--color-ink) 40%, transparent);
   }
 
   /* ── Utility Classes ────────────────────────────────────────────── */
@@ -159,10 +171,247 @@
   }
 }
 
+/* ── Campo motion: one-shot entrances, press feedback ──────────────── */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The wordmark ball: served in, two decaying bounces with
+   squash-and-stretch, settles into its period. Gravity uses ease-in
+   (falling accelerates), rebounds use --ease-snap. One-shot. */
+
+/* Hover easter egg: a small pop, fine pointers only. */
+
+.entrance {
+  animation: rise-in 400ms var(--ease-snap) backwards;
+}
+
+.entrance-1 {
+  animation-delay: 40ms;
+}
+
+.entrance-2 {
+  animation-delay: 90ms;
+}
+
+.entrance-3 {
+  animation-delay: 140ms;
+}
+
+.error-reveal {
+  animation: rise-in 200ms var(--ease-snap) backwards;
+}
+
+/* Loading ball: bounces in place with a rest beat — continuous motion as
+   state indication, not decoration. Per-segment timing: ease-in falling,
+   linear squash, --ease-snap rising. */
+@keyframes ball-loading {
+  0% {
+    transform: translateY(-14px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  20% {
+    transform: translateY(0) scaleX(1.18) scaleY(0.82);
+    animation-timing-function: linear;
+  }
+  26% {
+    transform: translateY(0) scaleX(0.96) scaleY(1.04);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  55% {
+    transform: translateY(-14px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  78% {
+    transform: translateY(0) scaleX(1.18) scaleY(0.82);
+    animation-timing-function: linear;
+  }
+  84% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  90% {
+    transform: translateY(-3px);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  95%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.ball-loading {
+  transform-origin: 50% 100%;
+  animation: ball-loading 1.6s infinite;
+}
+
+@keyframes opacity-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
+/* ── Liquid glass chip ───────────────────────────────────────────────────────── */
+/* Frosted, tinted material: flat fill and a soft float shadow — no
+   gradient stack, no inset highlight (it read as a seam against the
+   border). Press-in is quick (100ms); release springs back. */
+
+.glass-chip {
+  background: color-mix(in oklab, var(--color-ink) 6%, transparent);
+  backdrop-filter: blur(12px) saturate(180%);
+  -webkit-backdrop-filter: blur(12px) saturate(180%);
+  border: 1px solid color-mix(in oklab, var(--color-ink) 12%, transparent);
+  box-shadow: 0 6px 20px -6px
+    color-mix(in oklab, var(--color-ink) 30%, transparent);
+  transition:
+    transform 220ms cubic-bezier(0.34, 1.56, 0.64, 1),
+    background-color 150ms var(--ease-snap),
+    box-shadow 150ms var(--ease-snap);
+}
+
+.glass-chip:active {
+  transform: scale(0.9);
+  transition-duration: 100ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .glass-chip:hover {
+    background: color-mix(in oklab, var(--color-ink) 10%, transparent);
+    transform: translateY(-1px);
+    box-shadow: 0 10px 24px -6px
+      color-mix(in oklab, var(--color-ink) 35%, transparent);
+  }
+}
+
+/* Night: deeper shadow to float over the dark field */
+html.dark .glass-chip {
+  box-shadow: 0 6px 20px -6px rgb(0 0 0 / 0.4);
+}
+
+/* Auth form morph: fields shared between login/signup stay mounted; the
+   signup-only fields expand/collapse via grid rows, so the siblings ride
+   the height change frame by frame instead of jumping. */
+
+.field-collapse {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  transition:
+    grid-template-rows 300ms var(--ease-snap),
+    opacity 150ms var(--ease-snap);
+}
+
+.field-collapse.open {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition:
+    grid-template-rows 300ms var(--ease-snap),
+    opacity 250ms var(--ease-snap) 60ms;
+}
+
+.field-collapse-inner {
+  overflow: hidden;
+  min-height: 0;
+}
+
+/* Touch has no hover: the grid's favorite star stays visible (dim)
+   on coarse pointers instead of hiding behind hover. */
+@media (hover: none) {
+  .slot-star {
+    opacity: 0.45;
+  }
+  .slot-star[data-favorited="true"] {
+    opacity: 1;
+  }
+}
+
+/* Reduced motion: cross-fades only, no movement */
+@media (prefers-reduced-motion: reduce) {
+  .entrance,
+  .error-reveal {
+    animation: fade-in 150ms ease backwards;
+    animation-delay: 0ms;
+  }
+
+  .ball-loading {
+    animation: opacity-pulse 1.6s ease infinite;
+    transform: none;
+  }
+
+  .page-enter,
+  .page-slide-next,
+  .page-slide-prev {
+    animation: fade-in 150ms ease backwards;
+  }
+
+  .field-collapse,
+  .field-collapse.open {
+    transition-property: opacity;
+    transition-duration: 150ms;
+    transition-timing-function: ease;
+  }
+}
+
 /* ── Page Transition Animation ────────────────────────────────────── */
 
-.page-transition {
-  animation: pageSlideIn 0.25s ease-out forwards;
+.page-enter {
+  animation: pageEnter 250ms var(--ease-snap) backwards;
+}
+
+/* Directional page slides (mobile nav): forward enters from the right,
+   backward from the left. On desktop they fall back to the plain rise. */
+.page-slide-next,
+.page-slide-prev {
+  animation: pageEnter 250ms var(--ease-snap) backwards;
+}
+
+@media (max-width: 1023.5px) {
+  .page-slide-next {
+    animation: pageSlideNext 260ms var(--ease-snap) backwards;
+  }
+
+  .page-slide-prev {
+    animation: pageSlidePrev 260ms var(--ease-snap) backwards;
+  }
+}
+
+@keyframes pageSlideNext {
+  from {
+    opacity: 0;
+    transform: translateX(28px);
+  }
+}
+
+@keyframes pageSlidePrev {
+  from {
+    opacity: 0;
+    transform: translateX(-28px);
+  }
+}
+
+@keyframes pageEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
 }
 
 @keyframes pageSlideIn {

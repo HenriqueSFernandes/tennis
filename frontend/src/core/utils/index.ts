@@ -1,1 +1,7 @@
-export { computeDateForWeek, isDateToday, parseDate } from "./date";
+export {
+  computeDateForWeek,
+  DAY_NAMES,
+  DAY_SHORT,
+  isDateToday,
+  parseDate,
+} from "./date";
