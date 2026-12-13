@@ -299,41 +299,27 @@ export function Schedule() {
 
       {/* Week segmented control + friend toggle */}
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="space-y-2">
-          <div
-            className="inline-flex overflow-hidden rounded-md border border-ink/15 bg-cream"
-            role="tablist"
-            aria-label="Semana"
-          >
-            {WEEK_LABELS.map((label, offset) => (
-              <button
-                key={label}
-                type="button"
-                role="tab"
-                aria-selected={weekOffset === offset}
-                onClick={() => goToWeek(offset)}
-                className={`px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-[background-color,color] duration-150 ease-snap active:scale-[0.98] ${
-                  weekOffset === offset
-                    ? "bg-court text-cream"
-                    : "text-ink/60 hover:bg-ink/5 hover:text-ink"
-                }`}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
-
-          {/* Current-week indicator line (restored from the old nav) */}
-          <div className="flex gap-1.5" aria-hidden="true">
-            {WEEK_LABELS.map((label, offset) => (
-              <span
-                key={label}
-                className={`h-[3px] flex-1 rounded-full transition-colors duration-200 ease-snap ${
-                  weekOffset === offset ? "bg-court" : "bg-ink/15"
-                }`}
-              />
-            ))}
-          </div>
+        <div
+          className="inline-flex overflow-hidden rounded-md border border-ink/15 bg-cream"
+          role="tablist"
+          aria-label="Semana"
+        >
+          {WEEK_LABELS.map((label, offset) => (
+            <button
+              key={label}
+              type="button"
+              role="tab"
+              aria-selected={weekOffset === offset}
+              onClick={() => goToWeek(offset)}
+              className={`px-4 py-2 font-mono text-[11px] uppercase tracking-[0.1em] transition-colors duration-150 ease-snap active:scale-[0.98] ${
+                weekOffset === offset
+                  ? "bg-court text-cream"
+                  : "text-ink/60 hover:bg-ink/5 hover:text-ink"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
         </div>
 
         <div className="flex items-center gap-3">
