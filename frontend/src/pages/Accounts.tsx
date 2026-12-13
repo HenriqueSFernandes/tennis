@@ -10,7 +10,6 @@ import {
   InfoIcon,
   PageHeader,
   PlusIcon,
-  ShieldIcon,
   SpinnerIcon,
   UsersIcon,
   XIcon,
@@ -319,13 +318,6 @@ export function Accounts() {
           ))}
         </div>
       )}
-
-      {/* Security note */}
-      <p className="flex items-start gap-2 font-mono text-[11px] uppercase tracking-[0.08em] text-ink/40">
-        <ShieldIcon className="mt-px h-3.5 w-3.5 shrink-0" />
-        As palavras-passe são encriptadas com AES-256-GCM antes de serem
-        guardadas.
-      </p>
 
       {editingAccount && (
         <EditAccountModal
