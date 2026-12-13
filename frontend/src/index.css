@@ -1,4 +1,25 @@
 @import "tailwindcss";
+@import "@fontsource-variable/archivo/index.css";
+
+/* ── Campo design language ────────────────────────────────────────────
+   Surfaces: paper (page) / cream (raised). Ink: green-tinted near-black.
+   Court: deep green for primary actions. Optic: tennis-ball yellow-green,
+   accents only (focus, ball mark). Hairlines = ink at 10%. Type: Archivo
+   variable — expanded+black for display, mono for meta labels. Shape is
+   sharp (≤6px radius); motion uses --ease-snap, 120–400ms, press 0.98. */
+
+@theme {
+  --font-sans: "Archivo Variable", ui-sans-serif, system-ui, sans-serif;
+
+  --color-paper: #f2efe6;
+  --color-cream: #faf8f1;
+  --color-ink: #1c2419;
+  --color-court: #2e5b3e;
+  --color-court-deep: #234830;
+  --color-optic: #d8f34f;
+
+  --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
+}
 
 /*
   The default border color has changed to `currentcolor` in Tailwind CSS v4,
@@ -156,6 +177,132 @@
       opacity: 1;
       transform: translateY(0);
     }
+  }
+}
+
+/* ── Campo motion: one-shot entrances, press feedback ──────────────── */
+
+@keyframes rise-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+/* The wordmark ball: served in, two decaying bounces with
+   squash-and-stretch, settles into its period. Gravity uses ease-in
+   (falling accelerates), rebounds use --ease-snap. One-shot. */
+@keyframes ball-bounce {
+  0% {
+    opacity: 0;
+    transform: translateY(-52px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  10% {
+    opacity: 1;
+  }
+  36% {
+    transform: translateY(0);
+    animation-timing-function: linear;
+  }
+  40% {
+    transform: translateY(0) scaleX(1.22) scaleY(0.78);
+    animation-timing-function: linear;
+  }
+  44% {
+    transform: translateY(0) scaleX(0.96) scaleY(1.04);
+    animation-timing-function: var(--ease-snap);
+  }
+  64% {
+    transform: translateY(-16px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  82% {
+    transform: translateY(0);
+    animation-timing-function: linear;
+  }
+  85% {
+    transform: translateY(0) scaleX(1.1) scaleY(0.9);
+    animation-timing-function: linear;
+  }
+  88% {
+    transform: translateY(0);
+    animation-timing-function: var(--ease-snap);
+  }
+  96% {
+    transform: translateY(-4px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Hover easter egg: a small pop, fine pointers only. */
+@keyframes ball-pop {
+  0% {
+    transform: translateY(0);
+  }
+  40% {
+    transform: translateY(-7px) scaleX(0.98) scaleY(1.03);
+  }
+  70% {
+    transform: translateY(0) scaleX(1.06) scaleY(0.94);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.entrance {
+  animation: rise-in 400ms var(--ease-snap) backwards;
+}
+
+.entrance-1 {
+  animation-delay: 40ms;
+}
+
+.entrance-2 {
+  animation-delay: 90ms;
+}
+
+.entrance-3 {
+  animation-delay: 140ms;
+}
+
+.ball-mark {
+  transform-origin: 50% 100%;
+  animation: ball-bounce 700ms 240ms both;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ball-mark:hover {
+    animation: ball-pop 380ms var(--ease-snap);
+  }
+}
+
+.error-reveal {
+  animation: rise-in 200ms var(--ease-snap) backwards;
+}
+
+/* Reduced motion: cross-fades only, no movement */
+@media (prefers-reduced-motion: reduce) {
+  .entrance,
+  .ball-mark,
+  .error-reveal {
+    animation: fade-in 150ms ease backwards;
+    animation-delay: 0ms;
   }
 }
 
