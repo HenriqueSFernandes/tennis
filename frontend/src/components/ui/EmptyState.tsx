@@ -1,4 +1,5 @@
-// Empty state component
+// Empty state component — Campo: hairline dashed field, muted icon,
+// plain language.
 
 import type React from "react";
 
@@ -16,13 +17,15 @@ export function EmptyState({
   action,
 }: EmptyStateProps) {
   return (
-    <div className="bg-slate-800/50 border border-slate-700/50 rounded-xl p-8 text-center">
-      <div className="w-16 h-16 rounded-2xl bg-slate-800 mx-auto mb-4 flex items-center justify-center text-slate-600">
+    <div className="rounded-md border border-dashed border-ink/15 bg-cream/60 px-6 py-10 text-center">
+      <div className="mx-auto mb-3 flex h-10 w-10 items-center justify-center rounded-full border border-ink/10 text-ink/40">
         {icon}
       </div>
-      <h3 className="text-white font-medium mb-1">{title}</h3>
-      <p className="text-slate-500 text-sm mb-4">{description}</p>
-      {action}
+      <h3 className="font-semibold text-[15px]">{title}</h3>
+      <p className="mx-auto mt-1 max-w-sm text-[13px] leading-relaxed text-ink/60">
+        {description}
+      </p>
+      {action && <div className="mt-5">{action}</div>}
     </div>
   );
 }

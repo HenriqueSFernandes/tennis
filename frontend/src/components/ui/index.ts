@@ -1,5 +1,7 @@
 export * from "./BallMark";
 export * from "./EmptyState";
+export * from "./PageHeader";
+export * from "./SectionHeading";
 export * from "./GoogleMark";
 export * from "./ErrorAlert";
 export * from "./Icons";
