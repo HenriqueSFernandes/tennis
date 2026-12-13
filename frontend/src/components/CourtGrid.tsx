@@ -176,24 +176,35 @@ export function CourtGrid({
               const rowNowTop = nowLineTopForTime(time);
               return (
                 <tr key={time} className="border-t border-ink/10">
-                  <td className="relative px-2 py-1.5">
+                  <td className={`relative px-2 py-1.5 ${rowNowTop !== null ? "align-top" : ""}`}>
                     {rowNowTop !== null && (
-                      <span
-                        className="pointer-events-none absolute right-0 left-0 z-0 h-[2px] bg-optic/70 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-ink)_10%,transparent)]"
-                        style={{ top: `${rowNowTop}%` }}
-                        aria-hidden="true"
-                      />
-                    )}
-                    <span className="relative z-10 flex flex-col justify-center gap-0.5">
-                      <span className="whitespace-nowrap font-mono text-[11px] font-medium text-ink/50">
-                        {time}
-                      </span>
-                      {rowNowTop !== null && (
-                        <span className="w-fit rounded-sm bg-optic px-1 py-px font-mono text-[9px] font-bold tracking-wide text-ink">
+                      <>
+                        {/* Segment runs from the pill to the day columns */}
+                        <span
+                          className="pointer-events-none absolute right-0 z-0 h-[2px] bg-court/80 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-cream)_70%,transparent)]"
+                          style={{ top: `${rowNowTop}%`, left: 40 }}
+                          aria-hidden="true"
+                        />
+                        {/* The pillow: current time, sitting on the line */}
+                        <span
+                          className="absolute left-1 z-10 -translate-y-1/2 rounded-full bg-court px-1.5 py-px font-mono text-[9px] font-bold tracking-wide text-cream"
+                          style={{ top: `${rowNowTop}%` }}
+                        >
                           {String(now.getHours()).padStart(2, "0")}:
                           {String(now.getMinutes()).padStart(2, "0")}
                         </span>
-                      )}
+                      </>
+                    )}
+                    <span
+                      className={`relative z-10 flex flex-col gap-0.5 ${
+                        rowNowTop !== null
+                          ? "justify-start pt-0.5"
+                          : "justify-center"
+                      }`}
+                    >
+                      <span className="whitespace-nowrap font-mono text-[11px] font-medium text-ink/50">
+                        {time}
+                      </span>
                     </span>
                   </td>
                   {schedule.weekDates.map((date, dayIdx) => {
@@ -227,7 +238,7 @@ export function CourtGrid({
                           {cellContent()}
                           {nowLineTop !== null && (
                             <span
-                              className="pointer-events-none absolute z-10 h-[2px] bg-optic/70 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-ink)_10%,transparent)]"
+                              className="pointer-events-none absolute z-10 h-[2px] bg-court/80 shadow-[0_0_0_1px_color-mix(in_oklab,var(--color-cream)_70%,transparent)]"
                               style={{
                                 top: `${nowLineTop}%`,
                                 left: -2,
