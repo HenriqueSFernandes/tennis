@@ -101,6 +101,28 @@ export function DraggableBall() {
     const originX = rect.left + rect.width / 2 - pos.current.x;
     const originY = rect.top + rect.height / 2 - pos.current.y;
 
+    // The wordmark letters themselves are colliders (per-character
+    // ranges) — the ball bounces off glyphs, not the h1 block.
+    const heading = scope.querySelector("h1");
+    const letterRects: Collider[] = [];
+    if (heading) {
+      const walker = document.createTreeWalker(heading, NodeFilter.SHOW_TEXT);
+      let textNode: Text | null;
+      while ((textNode = walker.nextNode() as Text | null)) {
+        for (let i = 0; i < textNode.length; i++) {
+          if (textNode.data[i] === " " || textNode.data[i] === "\n") continue;
+          const range = document.createRange();
+          range.setStart(textNode, i);
+          range.setEnd(textNode, i + 1);
+          const r = range.getBoundingClientRect();
+          if (r.width > 0 && r.height > 0) {
+            letterRects.push({ x: r.left, y: r.top, w: r.width, h: r.height });
+          }
+          range.detach();
+        }
+      }
+    }
+
     const els = scope.querySelectorAll("h1, section, input, button, a, footer");
     colliders.current = [...els]
       .map((node) => {
@@ -117,6 +139,7 @@ export function DraggableBall() {
             originY <= c.y + c.h
           ),
       );
+    colliders.current.push(...letterRects);
   }
 
   function stopFlight() {
@@ -330,7 +353,9 @@ export function DraggableBall() {
     // move gives a slow toss, a fast flick gives a fast one.
     let vx = 0;
     let vy = 0;
-    if (d.points.length >= 2) {
+    const heldStillMs =
+      performance.now() - (d.points[d.points.length - 1]?.t ?? 0);
+    if (d.points.length >= 2 && heldStillMs <= 50) {
       const first = d.points[0]!;
       const last = d.points[d.points.length - 1]!;
       const dt = (last.t - first.t) / 1000;
