@@ -50,7 +50,7 @@ export function ThemeToggle({ className }: { className?: string }) {
         theme === "dark" ? "Mudar para tema claro" : "Mudar para tema escuro"
       }
       className={
-        "glass-chip flex h-9 w-9 items-center justify-center rounded-full text-ink/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 " +
+        "glass-chip flex items-center justify-center rounded-full text-ink/70 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 " +
         (className ?? "")
       }
     >

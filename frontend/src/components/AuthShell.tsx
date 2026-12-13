@@ -9,7 +9,7 @@ import { ThemeToggle } from "./ui/ThemeToggle";
 export function AuthShell() {
   return (
     <div className="relative flex min-h-dvh flex-col bg-paper text-ink">
-      <ThemeToggle className="absolute right-6 top-6 sm:right-10" />
+      <ThemeToggle className="absolute right-6 top-6 h-9 w-9 sm:right-10" />
 
       <main className="mx-auto grid w-full max-w-6xl flex-1 lg:grid-cols-[1.1fr_1fr]">
         {/* Brand column */}

@@ -47,6 +47,12 @@ export function Layout() {
 
   return (
     <div className="flex min-h-dvh bg-paper text-ink">
+      {/* Theme chip — top-right, avatar-sized. Only from xl: between lg
+          and xl the content column reaches the viewport edge and would
+          collide with the page action chips. */}
+      <div className="fixed top-6 right-6 z-40 hidden xl:block">
+        <ThemeToggle className="h-8 w-8" />
+      </div>
       {/* ── Rail (desktop) ─────────────────────────────────────────── */}
       <aside className="sticky top-0 hidden h-dvh w-56 shrink-0 flex-col border-r border-ink/10 bg-cream lg:flex">
         <button
@@ -90,20 +96,29 @@ export function Layout() {
           })}
         </nav>
 
-        {/* Rail footer: theme, user, sign out */}
+        {/* Rail footer: theme (lg–xl only), sign out */}
         <div className="border-t border-ink/10 px-5 py-4">
-          <div className="flex items-center justify-between">
-            <ThemeToggle />
+          <div className="flex items-center justify-between xl:hidden">
+            <ThemeToggle className="h-8 w-8" />
             <button
               type="button"
               onClick={handleSignOut}
               title="Sair"
               aria-label="Sair"
-              className="flex h-9 w-9 items-center justify-center rounded-md text-ink/50 transition-colors duration-150 ease-snap hover:text-alert-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.97]"
+              className="flex h-8 w-8 items-center justify-center rounded-md text-ink/50 transition-colors duration-150 ease-snap hover:text-alert-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.97]"
             >
               <LogoutIcon className="h-4.5 w-4.5" />
             </button>
           </div>
+          <button
+            type="button"
+            onClick={handleSignOut}
+            title="Sair"
+            aria-label="Sair"
+            className="hidden h-8 w-8 items-center justify-center rounded-md text-ink/50 transition-colors duration-150 ease-snap hover:text-alert-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 active:scale-[0.97] xl:flex"
+          >
+            <LogoutIcon className="h-4.5 w-4.5" />
+          </button>
           {user && (
             <button
               type="button"
@@ -138,7 +153,7 @@ export function Layout() {
             </span>
           </button>
           <div className="flex items-center gap-2">
-            <ThemeToggle />
+            <ThemeToggle className="h-8 w-8" />
             {user && (
               <button
                 type="button"
