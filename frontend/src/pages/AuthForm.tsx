@@ -220,10 +220,12 @@ export function AuthForm() {
             />
           </svg>
         )}
-        <span className="relative block h-5">
+        {/* Grid stack: both labels share one cell, so the box sizes to the
+            wider label and neither ever wraps. */}
+        <span className="grid h-5 place-items-center">
           <span
             aria-hidden={!isSignup}
-            className={`absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-200 ease-snap ${
+            className={`col-start-1 row-start-1 whitespace-nowrap transition-[opacity,transform] duration-200 ease-snap ${
               isSignup
                 ? "opacity-100"
                 : "pointer-events-none translate-y-1 opacity-0"
@@ -233,7 +235,7 @@ export function AuthForm() {
           </span>
           <span
             aria-hidden={isSignup}
-            className={`absolute inset-0 flex items-center justify-center transition-[opacity,transform] duration-200 ease-snap ${
+            className={`col-start-1 row-start-1 whitespace-nowrap transition-[opacity,transform] duration-200 ease-snap ${
               !isSignup
                 ? "opacity-100"
                 : "pointer-events-none -translate-y-1 opacity-0"
