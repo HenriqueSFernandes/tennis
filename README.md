@@ -27,7 +27,7 @@ This app wraps that booking system in something usable. Link all your riotinto.p
 - Bulk-book favourites across this week and next week in one pass, with an option to cancel and replace conflicting bookings
 - See friends' bookings, send and accept friend requests, and choose whether your own bookings are visible to friends
 - Export your bookings as an `.ics` calendar file
-- Light and dark themes ("night court"), persisted per browser
+- Light and dark themes, persisted per browser
 
 ## Quick start
 
