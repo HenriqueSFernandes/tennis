@@ -49,6 +49,11 @@
   animation: opacity-pulse 1.6s ease infinite;
 }
 
+@utility campo-skeleton {
+  background-color: color-mix(in oklab, var(--color-ink) 10%, transparent);
+  animation: opacity-pulse 1.6s ease infinite;
+}
+
 
 
 

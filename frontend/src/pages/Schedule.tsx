@@ -276,9 +276,11 @@ export function Schedule() {
       <PageHeader
         title="Campos"
         subtitle={
-          ourBookingsCount > 0
-            ? `${ourBookingsCount} reserva${ourBookingsCount !== 1 ? "s" : ""} esta semana`
-            : "Sem reservas nesta semana"
+          loading
+            ? "A carregar os campos…"
+            : ourBookingsCount > 0
+              ? `${ourBookingsCount} reserva${ourBookingsCount !== 1 ? "s" : ""} esta semana`
+              : "Sem reservas nesta semana"
         }
         actions={
           <button

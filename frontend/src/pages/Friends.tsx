@@ -310,7 +310,23 @@ export function Friends() {
       <section className="space-y-3">
         <SectionHeading>Os teus amigos</SectionHeading>
 
-        {friends.length === 0 && !loading ? (
+        {loading ? (
+          <div
+            className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream"
+            aria-hidden="true"
+          >
+            {[1, 2, 3].map((i) => (
+              <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+                <div className="campo-skeleton h-9 w-9 rounded-full" />
+                <div className="flex-1 space-y-2">
+                  <div className="campo-skeleton h-3.5 w-1/3 rounded-sm" />
+                  <div className="campo-skeleton h-3 w-1/4 rounded-sm" />
+                </div>
+                <div className="campo-skeleton h-6 w-20 rounded-sm" />
+              </div>
+            ))}
+          </div>
+        ) : friends.length === 0 ? (
           <EmptyState
             icon={<UsersIcon className="h-5 w-5" />}
             title="Ainda sem amigos"

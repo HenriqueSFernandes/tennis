@@ -461,9 +461,16 @@ export function Profile() {
           ) : (
             <div className="flex items-center justify-between gap-3">
               <div className="min-w-0">
-                <p className="truncate font-mono text-[14px] font-medium">
-                  @{profile?.username ?? username}
-                </p>
+                {profile ? (
+                  <p className="truncate font-mono text-[14px] font-medium">
+                    @{profile.username}
+                  </p>
+                ) : (
+                  <div
+                    className="campo-skeleton h-4 w-28 rounded-sm"
+                    aria-hidden="true"
+                  />
+                )}
                 {usernameSuccess && (
                   <p className="mt-1 flex items-center gap-1 text-[12px] text-court">
                     <CheckIcon className="h-3 w-3" />
@@ -651,7 +658,7 @@ export function Profile() {
           {isLoadingSessions ? (
             <div className="space-y-3 px-4 py-4">
               {[1, 2].map((i) => (
-                <div key={i} className="campo-pulse h-12 rounded-sm" />
+                <div key={i} className="campo-skeleton h-12 rounded-sm" />
               ))}
             </div>
           ) : sessions.length === 0 ? (

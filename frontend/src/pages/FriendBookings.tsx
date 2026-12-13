@@ -119,10 +119,10 @@ export function FriendBookings() {
         <div className="divide-y divide-ink/10 rounded-md border border-ink/10 bg-cream">
           {[1, 2, 3].map((i) => (
             <div key={i} className="flex items-center gap-4 px-4 py-4">
-              <div className="campo-pulse h-11 w-11 rounded-md" />
+              <div className="campo-skeleton h-11 w-11 rounded-md" />
               <div className="flex-1 space-y-2">
-                <div className="campo-pulse h-3.5 w-1/4 rounded-sm" />
-                <div className="campo-pulse h-3 w-1/3 rounded-sm" />
+                <div className="campo-skeleton h-3.5 w-1/4 rounded-sm" />
+                <div className="campo-skeleton h-3 w-1/3 rounded-sm" />
               </div>
             </div>
           ))}

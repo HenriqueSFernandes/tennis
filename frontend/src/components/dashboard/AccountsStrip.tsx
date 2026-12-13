@@ -16,7 +16,24 @@ export function AccountsStrip({
   bookings,
   loading,
 }: AccountsStripProps) {
-  if (loading) return null;
+  if (loading) {
+    return (
+      <div
+        className="grid grid-cols-1 divide-ink/10 rounded-md border border-ink/10 bg-cream sm:grid-cols-2 sm:divide-x"
+        aria-hidden="true"
+      >
+        {[1, 2].map((i) => (
+          <div key={i} className="flex items-center gap-3 px-4 py-3.5">
+            <div className="campo-skeleton h-9 w-9 rounded-full" />
+            <div className="flex-1 space-y-2">
+              <div className="campo-skeleton h-3.5 w-1/2 rounded-sm" />
+              <div className="campo-skeleton h-3 w-1/3 rounded-sm" />
+            </div>
+          </div>
+        ))}
+      </div>
+    );
+  }
 
   return (
     <div className="grid grid-cols-1 divide-ink/10 rounded-md border border-ink/10 bg-cream sm:grid-cols-2 sm:divide-x">

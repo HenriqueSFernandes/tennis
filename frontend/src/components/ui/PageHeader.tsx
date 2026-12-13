@@ -20,7 +20,11 @@ export function PageHeader({ title, subtitle, actions }: PageHeaderProps) {
           </p>
         )}
       </div>
-      {actions && <div className="flex items-center gap-2">{actions}</div>}
+      {/* The xl margin keeps page actions clear of the fixed theme chip,
+        which floats at the viewport's top-right corner. */}
+      {actions && (
+        <div className="flex items-center gap-2 xl:mr-12">{actions}</div>
+      )}
     </div>
   );
 }
