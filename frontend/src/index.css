@@ -18,6 +18,10 @@
   --color-court-deep: #234830;
   --color-optic: #d8f34f;
 
+  --color-field: #ffffff;
+  --color-alert-surface: #fef2f2;
+  --color-alert-text: #991b1b;
+
   --ease-snap: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -108,6 +112,27 @@
 }
 
 @layer base {
+  /* Root background follows Campo so overscroll/rubber-banding never
+     reveals the legacy slate under a Campo page. */
+  html {
+    background-color: var(--color-paper);
+    color-scheme: light;
+  }
+
+  /* Night court: tokens flip in place — every utility that references them
+     (bg-paper, text-ink, border-ink/10, …) restyles with no extra CSS. */
+  html.dark {
+    color-scheme: dark;
+    --color-paper: #141914;
+    --color-cream: #1a211b;
+    --color-field: #20261f;
+    --color-ink: #ece9de;
+    --color-court: #3e7c55;
+    --color-court-deep: #4a9163;
+    --color-alert-surface: #2b1715;
+    --color-alert-text: #f0968f;
+  }
+
   body {
     @apply bg-slate-900 text-slate-100;
     font-feature-settings: "cv11", "ss01";
@@ -296,6 +321,59 @@
   animation: rise-in 200ms var(--ease-snap) backwards;
 }
 
+/* Loading ball: bounces in place with a rest beat — continuous motion as
+   state indication, not decoration. Per-segment timing: ease-in falling,
+   linear squash, --ease-snap rising. */
+@keyframes ball-loading {
+  0% {
+    transform: translateY(-14px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  20% {
+    transform: translateY(0) scaleX(1.18) scaleY(0.82);
+    animation-timing-function: linear;
+  }
+  26% {
+    transform: translateY(0) scaleX(0.96) scaleY(1.04);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  55% {
+    transform: translateY(-14px);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  78% {
+    transform: translateY(0) scaleX(1.18) scaleY(0.82);
+    animation-timing-function: linear;
+  }
+  84% {
+    transform: translateY(0);
+    animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  }
+  90% {
+    transform: translateY(-3px);
+    animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  95%,
+  100% {
+    transform: translateY(0);
+  }
+}
+
+.ball-loading {
+  transform-origin: 50% 100%;
+  animation: ball-loading 1.6s infinite;
+}
+
+@keyframes opacity-pulse {
+  0%,
+  100% {
+    opacity: 1;
+  }
+  50% {
+    opacity: 0.35;
+  }
+}
+
 /* Reduced motion: cross-fades only, no movement */
 @media (prefers-reduced-motion: reduce) {
   .entrance,
@@ -303,6 +381,11 @@
   .error-reveal {
     animation: fade-in 150ms ease backwards;
     animation-delay: 0ms;
+  }
+
+  .ball-loading {
+    animation: opacity-pulse 1.6s ease infinite;
+    transform: none;
   }
 }
 

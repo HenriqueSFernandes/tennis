@@ -1,24 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import { BallMark } from "../components/ui/BallMark";
+import { ThemeToggle } from "../components/ui/ThemeToggle";
 
 // ── Brand marks ──────────────────────────────────────────────────────
-
-function TennisBallMark({ className }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} aria-hidden="true">
-      <circle cx="12" cy="12" r="11" fill="var(--color-optic)" />
-      <path
-        d="M2.2 9.4C6 10.4 8.6 13.4 9.2 21.6M21.8 14.6C18 13.6 15.4 10.6 14.8 2.4"
-        stroke="var(--color-ink)"
-        strokeWidth="1.5"
-        strokeLinecap="round"
-        fill="none"
-        opacity="0.75"
-      />
-    </svg>
-  );
-}
 
 function GoogleMark({ className }: { className?: string }) {
   return (
@@ -105,8 +91,6 @@ function AlertIcon({ className }: { className?: string }) {
 
 // ── Page ──────────────────────────────────────────────────────────────
 
-const FEATURES = ["Contas", "Favoritos", "Agenda", "Amigos"] as const;
-
 export function Login() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -142,7 +126,9 @@ export function Login() {
   };
 
   return (
-    <div className="flex min-h-dvh flex-col bg-paper text-ink">
+    <div className="relative flex min-h-dvh flex-col bg-paper text-ink">
+      <ThemeToggle className="absolute right-6 top-6 sm:right-10" />
+
       <main className="mx-auto grid w-full max-w-6xl flex-1 lg:grid-cols-[1.1fr_1fr]">
         {/* Brand column */}
         <section className="flex flex-col justify-center px-6 py-14 sm:px-10 lg:py-0">
@@ -151,7 +137,7 @@ export function Login() {
             <br />
             Tinto
             <span className="ball-mark ml-1 inline-block h-[0.42em] w-[0.42em] translate-y-[-0.05em]">
-              <TennisBallMark className="h-full w-full" />
+              <BallMark className="h-full w-full" />
             </span>
           </h1>
 
@@ -193,7 +179,7 @@ export function Login() {
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="tu@email.com"
                 required
-                className="h-11 w-full rounded-md border border-ink/15 bg-white px-3.5 text-[15px] text-ink outline-none transition-colors duration-150 ease-snap placeholder:text-ink/35 focus:border-court focus:ring-2 focus:ring-optic/70"
+                className="h-11 w-full rounded-md border border-ink/15 bg-field px-3.5 text-[15px] text-ink outline-none transition-colors duration-150 ease-snap placeholder:text-ink/35 focus:border-court focus:ring-2 focus:ring-optic/70"
               />
             </div>
 
@@ -214,7 +200,7 @@ export function Login() {
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="••••••••"
                   required
-                  className="h-11 w-full rounded-md border border-ink/15 bg-white pl-3.5 pr-11 text-[15px] text-ink outline-none transition-colors duration-150 ease-snap placeholder:text-ink/35 focus:border-court focus:ring-2 focus:ring-optic/70"
+                  className="h-11 w-full rounded-md border border-ink/15 bg-field pl-3.5 pr-11 text-[15px] text-ink outline-none transition-colors duration-150 ease-snap placeholder:text-ink/35 focus:border-court focus:ring-2 focus:ring-optic/70"
                 />
                 <button
                   type="button"
@@ -239,10 +225,12 @@ export function Login() {
             {error && (
               <div
                 role="alert"
-                className="error-reveal mt-5 flex items-start gap-2.5 rounded-md border border-red-900/15 bg-red-50 px-3.5 py-3"
+                className="error-reveal mt-5 flex items-start gap-2.5 rounded-md border border-alert-text/15 bg-alert-surface px-3.5 py-3"
               >
-                <AlertIcon className="mt-px h-4 w-4 shrink-0 text-red-800/70" />
-                <p className="text-[13px] leading-snug text-red-800">{error}</p>
+                <AlertIcon className="mt-px h-4 w-4 shrink-0 text-alert-text/70" />
+                <p className="text-[13px] leading-snug text-alert-text">
+                  {error}
+                </p>
               </div>
             )}
 
@@ -294,7 +282,7 @@ export function Login() {
               type="button"
               onClick={handleGoogle}
               disabled={isLoading}
-              className="flex h-11 w-full items-center justify-center gap-2.5 rounded-md border border-ink/15 bg-white font-semibold text-[15px] text-ink transition-[transform,background-color] duration-150 ease-snap hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
+              className="flex h-11 w-full items-center justify-center gap-2.5 rounded-md border border-ink/15 bg-field font-semibold text-[15px] text-ink transition-[transform,background-color] duration-150 ease-snap hover:bg-cream focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 focus-visible:ring-offset-2 focus-visible:ring-offset-cream active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-60"
             >
               <GoogleMark className="h-5 w-5" />
               <span>Continuar com Google</span>

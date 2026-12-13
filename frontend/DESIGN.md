@@ -42,6 +42,9 @@ else is ink/court.
 - Press feedback: `active:scale-[0.98]`, 120–150ms. Hover: color only.
 - Entrances: one-shot, 400ms rise (10px), staggered 40–90ms apart,
   non-blocking. Never on repeated actions.
+- Loading screens: the ball bounces in place (`ball-loading`, 1.6s
+  infinite with a rest beat) — continuous motion as state indication.
+  Reduced motion: opacity pulse.
 - The wordmark ball is the identity animation: served in with a one-shot
   700ms bounce — gravity ease-in on the falls, squash-and-stretch at each
   impact, `transform-origin: bottom`. A looping bounce would fight the form
@@ -49,6 +52,35 @@ else is ink/court.
   fine pointers only (`ball-pop`, 380ms).
 - Focus: input border → `court` + 2px `optic/70` ring.
 - `prefers-reduced-motion`: opacity cross-fades only, no movement.
+
+## Dark mode — "night court"
+
+The same tokens flip in place: utilities reference the CSS variables, so
+`html.dark` overrides them and every Campo surface restyles with zero extra
+CSS. No `dark:` variants scattered through components.
+
+| Token | Light | Dark |
+| --- | --- | --- |
+| `paper` | `#F2EFE6` | `#141914` |
+| `cream` | `#FAF8F1` | `#1A211B` |
+| `field` | `#FFFFFF` | `#20261F` |
+| `ink` | `#1C2419` | `#ECE9DE` |
+| `court` | `#2E5B3E` | `#3E7C55` (hover `court-deep` goes **brighter**) |
+| `optic` | `#D8F34F` | unchanged — it reads even better on dark |
+| `alert-*` | `#FEF2F2` / `#991B1B` | `#2B1715` / `#F0968F` |
+
+Mechanics:
+
+- `.dark` lives on `<html>`, set pre-paint by an inline script in
+  `index.html` (stored choice first, then system preference) — no FOUC.
+- `useTheme` (`hooks/useTheme.ts`) toggles + persists `"rio-tinto-theme"`.
+  `ThemeToggle` is a cream chip with the sun/moon of the mode you'd
+  switch to.
+- `html { background-color: var(--color-paper) }` so overscroll never
+  reveals the legacy slate canvas.
+- `color-scheme` follows the mode for native controls and scrollbars.
+- Primary buttons in dark mode keep contrast by design: `text-cream`
+  becomes the dark ink, on the brighter court green.
 
 ## Voice
 
