@@ -410,6 +410,17 @@ html.dark .glass-chip {
   min-height: 0;
 }
 
+/* Touch has no hover: the grid's favorite star stays visible (dim)
+   on coarse pointers instead of hiding behind hover. */
+@media (hover: none) {
+  .slot-star {
+    opacity: 0.45;
+  }
+  .slot-star[data-favorited="true"] {
+    opacity: 1;
+  }
+}
+
 /* Reduced motion: cross-fades only, no movement */
 @media (prefers-reduced-motion: reduce) {
   .entrance,

@@ -184,10 +184,11 @@ export function CourtGrid({
                       {!past && slot && onToggleFavorite && (
                         <button
                           type="button"
-                          className={`absolute top-1 right-1 rounded p-0.5 transition-opacity duration-150 ease-snap hover:bg-ink/10 ${
+                          data-favorited={favorited}
+                          className={`slot-star absolute top-1 right-1 rounded p-0.5 transition-opacity duration-150 ease-snap hover:bg-ink/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-court/40 ${
                             favorited
                               ? "opacity-100"
-                              : "opacity-0 group-hover:opacity-100"
+                              : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"
                           }`}
                           onClick={(e) => {
                             e.stopPropagation();
