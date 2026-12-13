@@ -1,5 +1,6 @@
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { AuthProvider, useAuth } from "./AuthContext";
+import { AuthShell } from "./components/AuthShell";
 import { Layout } from "./components/Layout";
 import { LoadingScreen } from "./components/ui/LoadingScreen";
 import { DataCacheProvider } from "./DataCacheContext";
@@ -65,23 +66,17 @@ function DefaultRedirect() {
 function AppRoutes() {
   return (
     <Routes>
-      {/* Public routes */}
+      {/* Public routes — one shell, keyed content transitions between them */}
       <Route
-        path="/login"
         element={
           <AuthRedirect>
-            <Login />
+            <AuthShell />
           </AuthRedirect>
         }
-      />
-      <Route
-        path="/signup"
-        element={
-          <AuthRedirect>
-            <Signup />
-          </AuthRedirect>
-        }
-      />
+      >
+        <Route path="/login" element={<Login />} />
+        <Route path="/signup" element={<Signup />} />
+      </Route>
 
       {/* Protected routes */}
       <Route
