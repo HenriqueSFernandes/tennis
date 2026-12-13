@@ -3,16 +3,17 @@ import { BallMark } from "./BallMark";
 
 // The wordmark ball, draggable. Grab it, fling it: gravity, wall bounces
 // and collisions with the page's UI elements (inputs, buttons, panel,
-// title) computed per frame; spin follows horizontal velocity. After 7
-// seconds without a grab it fades out and reappears in the wordmark.
-// Reduced motion: static ball, no dragging.
+// title); spin follows horizontal velocity. Released slowly it simply
+// drops. After 7 seconds without a grab it fades out and reappears in
+// the wordmark. Reduced motion: static ball, no dragging.
 
 const RADIUS = 17; // half of the rendered ball (~34px)
-const GRAVITY = 1100; // px/s²
-const RESTITUTION = 0.82;
-const BOUNCE_VN_MIN = 40; // below this normal velocity, rest instead of bounce
+const GRAVITY = 900; // px/s²
+const RESTITUTION = 0.8;
+const BOUNCE_VN_MIN = 50; // below this normal velocity, rest instead of bounce
 const IDLE_RESET_MS = 7_000;
-const MAX_SPEED = 2600;
+const MAX_SPEED = 2000;
+const VELOCITY_WINDOW_MS = 100;
 
 interface Collider {
   x: number;
@@ -37,6 +38,8 @@ export function DraggableBall() {
   } | null>(null);
   const colliders = useRef<Collider[]>([]);
   const raf = useRef<number | null>(null);
+  const fadeTimer = useRef<number | null>(null);
+  const grabGeneration = useRef(0);
   const lastInteract = useRef(0);
   const reduced = useRef(false);
 
@@ -46,18 +49,22 @@ export function DraggableBall() {
     ).matches;
     lastInteract.current = performance.now();
 
-    // Idle watchdog: fade out, reset to the wordmark, fade back in.
+    // Idle watchdog: once settled and untouched for 7s, fade the ball
+    // out and reset it into the wordmark. A grab cancels the fade.
     const watchdog = setInterval(() => {
-      if (mode.current === "dragging") return;
+      if (mode.current !== "idle") return;
       if (performance.now() - lastInteract.current < IDLE_RESET_MS) return;
       if (pos.current.x === 0 && pos.current.y === 0 && rot.current === 0)
         return;
       const el = ref.current;
       if (!el) return;
-      stopFlight();
+      const generation = grabGeneration.current;
       el.style.transition = "opacity 250ms ease";
       el.style.opacity = "0";
-      setTimeout(() => {
+      fadeTimer.current = window.setTimeout(() => {
+        fadeTimer.current = null;
+        if (grabGeneration.current !== generation) return;
+        if (mode.current !== "idle") return;
         pos.current = { x: 0, y: 0 };
         vel.current = { x: 0, y: 0 };
         rot.current = 0;
@@ -70,7 +77,9 @@ export function DraggableBall() {
     return () => {
       clearInterval(watchdog);
       stopFlight();
+      if (fadeTimer.current !== null) clearTimeout(fadeTimer.current);
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function applyTransform() {
@@ -102,42 +111,50 @@ export function DraggableBall() {
   function startFlight() {
     if (raf.current !== null) return;
     let lastT = performance.now();
+    let stillFrames = 0;
+
     const step = (t: number) => {
       const dt = Math.min((t - lastT) / 1000, 1 / 30) || 1 / 60;
       lastT = t;
       const el = ref.current;
       if (!el) return;
 
+      // Current rendered center (includes our transform). Integrate the
+      // center exactly once per frame, then convert the delta back into
+      // an offset from the layout position.
       const rect = el.getBoundingClientRect();
-      // Layout center = rendered center minus current offset (rotation
-      // about the center doesn't move it).
-      const cx = rect.left + rect.width / 2 - pos.current.x + pos.current.x;
-      const cy = rect.top + rect.height / 2 - pos.current.y + pos.current.y;
+      const startCx = rect.left + rect.width / 2;
+      const startCy = rect.top + rect.height / 2;
+      let cx = startCx;
+      let cy = startCy;
 
       vel.current.y += GRAVITY * dt;
-      let x = pos.current.x + vel.current.x * dt;
-      let y = pos.current.y + vel.current.y * dt;
+      cx += vel.current.x * dt;
+      cy += vel.current.y * dt;
       let vx = vel.current.x;
       let vy = vel.current.y;
-      let centerX = cx + vx * dt;
-      let centerY = cy + vy * dt;
+      let contact = false;
 
       // Viewport walls
-      if (centerX < RADIUS) {
-        centerX = RADIUS;
+      if (cx < RADIUS) {
+        cx = RADIUS;
         vx = Math.abs(vx) * RESTITUTION;
-      } else if (centerX > window.innerWidth - RADIUS) {
-        centerX = window.innerWidth - RADIUS;
+        contact = true;
+      } else if (cx > window.innerWidth - RADIUS) {
+        cx = window.innerWidth - RADIUS;
         vx = -Math.abs(vx) * RESTITUTION;
+        contact = true;
       }
-      if (centerY < RADIUS) {
-        centerY = RADIUS;
+      if (cy < RADIUS) {
+        cy = RADIUS;
         vy = Math.abs(vy) * RESTITUTION;
-      } else if (centerY > window.innerHeight - RADIUS) {
-        centerY = window.innerHeight - RADIUS;
+        contact = true;
+      } else if (cy > window.innerHeight - RADIUS) {
+        cy = window.innerHeight - RADIUS;
+        contact = true;
         if (Math.abs(vy) < BOUNCE_VN_MIN) {
           vy = 0;
-          vx *= Math.max(0, 1 - 3 * dt); // rolling friction
+          vx *= Math.max(0, 1 - 4 * dt); // rolling friction
         } else {
           vy = -Math.abs(vy) * RESTITUTION;
         }
@@ -145,10 +162,10 @@ export function DraggableBall() {
 
       // UI element collisions (circle vs AABB)
       for (const c of colliders.current) {
-        const closestX = Math.max(c.x, Math.min(centerX, c.x + c.w));
-        const closestY = Math.max(c.y, Math.min(centerY, c.y + c.h));
-        const dx = centerX - closestX;
-        const dy = centerY - closestY;
+        const closestX = Math.max(c.x, Math.min(cx, c.x + c.w));
+        const closestY = Math.max(c.y, Math.min(cy, c.y + c.h));
+        const dx = cx - closestX;
+        const dy = cy - closestY;
         const d2 = dx * dx + dy * dy;
         if (d2 >= RADIUS * RADIUS) continue;
 
@@ -158,31 +175,40 @@ export function DraggableBall() {
           const d = Math.sqrt(d2);
           nx = dx / d;
           ny = dy / d;
-          centerX = closestX + nx * RADIUS;
-          centerY = closestY + ny * RADIUS;
+          cx = closestX + nx * RADIUS;
+          cy = closestY + ny * RADIUS;
         } else {
-          // Center inside the box: push out along the shallowest axis.
-          const left = centerX - c.x;
-          const right = c.x + c.w - centerX;
-          const top = centerY - c.y;
-          const bottom = c.y + c.h - centerY;
+          const left = cx - c.x;
+          const right = c.x + c.w - cx;
+          const top = cy - c.y;
+          const bottom = c.y + c.h - cy;
           const min = Math.min(left, right, top, bottom);
-          if (min === left) nx = -1;
-          else if (min === right) nx = 1;
-          else if (min === top) ny = -1;
-          else ny = 1;
-          if (min === left) centerX = c.x - RADIUS;
-          else if (min === right) centerX = c.x + c.w + RADIUS;
-          else if (min === top) centerY = c.y - RADIUS;
-          else centerY = c.y + c.h + RADIUS;
+          if (min === left) {
+            nx = -1;
+            cx = c.x - RADIUS;
+          } else if (min === right) {
+            nx = 1;
+            cx = c.x + c.w + RADIUS;
+          } else if (min === top) {
+            ny = -1;
+            cy = c.y - RADIUS;
+          } else {
+            ny = 1;
+            cy = c.y + c.h + RADIUS;
+          }
         }
 
+        contact = true;
         const vn = vx * nx + vy * ny;
         if (vn < 0) {
           if (Math.abs(vn) < BOUNCE_VN_MIN) {
-            // Resting contact: cancel normal velocity, keep tangential.
+            // Resting contact: cancel the normal velocity, and let
+            // tangential motion bleed off (surface friction).
             vx -= vn * nx;
             vy -= vn * ny;
+            const friction = Math.exp(-5 * dt);
+            vx *= friction;
+            vy *= friction;
           } else {
             vx -= (1 + RESTITUTION) * vn * nx;
             vy -= (1 + RESTITUTION) * vn * ny;
@@ -190,25 +216,30 @@ export function DraggableBall() {
         }
       }
 
-      // Mild air drag so the ball eventually settles.
-      const dragFactor = Math.exp(-0.1 * dt);
-      vx *= dragFactor;
-      vy *= dragFactor;
+      // Mild air drag so long flights settle.
+      const airDrag = Math.exp(-0.08 * dt);
+      vx *= airDrag;
+      vy *= airDrag;
 
-      // Convert center movement back into offset-from-layout deltas.
-      x += centerX - cx;
-      y += centerY - cy;
-      pos.current = { x, y };
+      pos.current.x += cx - startCx;
+      pos.current.y += cy - startCy;
       vel.current = { x: vx, y: vy };
       rot.current += (vx / RADIUS) * dt * (180 / Math.PI);
       applyTransform();
 
       const speed = Math.hypot(vx, vy);
-      raf.current = requestAnimationFrame(step);
-      if (speed < 10 && centerY > window.innerHeight - RADIUS - 2) {
-        stopFlight();
+      if (contact && speed < 12) {
+        stillFrames += 1;
+        if (stillFrames > 20) {
+          stopFlight();
+          return;
+        }
+      } else {
+        stillFrames = 0;
       }
+      raf.current = requestAnimationFrame(step);
     };
+
     raf.current = requestAnimationFrame(step);
   }
 
@@ -217,10 +248,23 @@ export function DraggableBall() {
     const el = ref.current;
     if (!el) return;
     e.preventDefault();
-    el.setPointerCapture(e.pointerId);
-    stopFlight();
+
+    // A grab cancels any pending idle fade.
+    grabGeneration.current += 1;
+    if (fadeTimer.current !== null) {
+      clearTimeout(fadeTimer.current);
+      fadeTimer.current = null;
+    }
     el.style.transition = "";
     el.style.opacity = "1";
+
+    try {
+      el.setPointerCapture(e.pointerId);
+    } catch {
+      // Synthetic or already-released pointers may not be capturable;
+      // dragging still works via the element's own handlers.
+    }
+    stopFlight();
 
     const rect = el.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
@@ -244,17 +288,15 @@ export function DraggableBall() {
     const el = ref.current;
     if (!el) return;
 
-    const centerX = e.clientX - d.offsetX;
-    const centerY = e.clientY - d.offsetY;
-    const prevX = pos.current.x;
-    const newX = centerX - d.originX;
-    const newY = centerY - d.originY;
-    rot.current += ((newX - prevX) / RADIUS) * (180 / Math.PI);
+    const newX = e.clientX - d.offsetX - d.originX;
+    const newY = e.clientY - d.offsetY - d.originY;
+    rot.current += ((newX - pos.current.x) / RADIUS) * (180 / Math.PI);
     pos.current = { x: newX, y: newY };
     applyTransform();
 
     d.points.push({ x: e.clientX, y: e.clientY, t: performance.now() });
-    if (d.points.length > 6) d.points.shift();
+    const cutoff = performance.now() - VELOCITY_WINDOW_MS;
+    while (d.points.length > 2 && d.points[0]!.t < cutoff) d.points.shift();
     lastInteract.current = performance.now();
   }
 
@@ -265,7 +307,8 @@ export function DraggableBall() {
     const el = ref.current;
     if (el) el.style.cursor = "grab";
 
-    // Release velocity from the last few pointer samples.
+    // Release velocity from the last 100ms of pointer travel — a slow
+    // move gives a slow toss, a fast flick gives a fast one.
     let vx = 0;
     let vy = 0;
     if (d.points.length >= 2) {
@@ -285,13 +328,10 @@ export function DraggableBall() {
     vel.current = { x: vx, y: vy };
     lastInteract.current = performance.now();
 
-    if (speed > 30) {
-      collectColliders();
-      mode.current = "flying";
-      startFlight();
-    } else {
-      mode.current = "idle";
-    }
+    // Always hand over to physics: a slow release simply drops.
+    collectColliders();
+    mode.current = "flying";
+    startFlight();
   }
 
   return (
