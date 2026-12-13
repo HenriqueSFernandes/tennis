@@ -141,7 +141,7 @@ export function FavoritesSection({
                       offset: 0,
                     },
                     {
-                      label: "Próxima",
+                      label: "Próxima semana",
                       week: fav.nextWeek,
                       mark: nextMark,
                       offset: 1,
@@ -155,7 +155,7 @@ export function FavoritesSection({
                       className="flex items-center gap-1.5 rounded-sm border border-court/30 bg-court/10 px-2.5 py-1 font-mono text-[10px] uppercase tracking-[0.08em] text-court transition-colors duration-150 ease-snap hover:bg-court/20 active:scale-[0.97]"
                       type="button"
                     >
-                      Reservar · {label}
+                      Reservar {label}
                     </button>
                   ) : (
                     <span
