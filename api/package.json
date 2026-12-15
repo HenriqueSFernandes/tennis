@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "tsx watch src/index.ts",
-    "build": "tsup src/index.ts --outDir dist --format esm",
+    "build": "tsup",
     "start": "node dist/index.mjs",
     "format": "biome check --write ./src",
     "format:check": "biome check ./src",
