@@ -1,4 +1,5 @@
-import { serve } from "@hono/node-server";
+import { createServer } from "node:http";
+import { getRequestListener } from "@hono/node-server";
 import { Hono } from "hono";
 import { cors } from "hono/cors";
 import "dotenv/config";
@@ -40,6 +41,16 @@ import {
   handleUpdateUsername,
 } from "./features/friends/index";
 import { handleExportBookings } from "./features/ics-export/routes";
+import {
+  handleMcpRequest,
+  handleOAuthServerMetadata,
+  handleProtectedResourceMetadata,
+} from "./features/mcp/index.js";
+import {
+  handleListMcpActivity,
+  handleListMcpConnections,
+  handleRevokeMcpConnection,
+} from "./features/mcp/routes.js";
 import { handleGetSchedule } from "./features/schedule/routes";
 import { auth } from "./utils/auth";
 
@@ -89,6 +100,7 @@ app.use("/api/schedule", authMiddleware);
 app.use("/api/favorites/*", authMiddleware);
 app.use("/api/bulk-book", authMiddleware);
 app.use("/api/friends/*", authMiddleware);
+app.use("/api/mcp/*", authMiddleware);
 
 // ── Riotinto Accounts ────────────────────────────────────────────────────────
 
@@ -135,12 +147,41 @@ app.put("/api/friends/username", handleUpdateUsername);
 app.get("/api/friends/me", handleGetMyProfile);
 app.get("/api/friends/bookings", handleGetAllFriendsBookings);
 
+// ── MCP server (OAuth discovery) ────────────────────────────────────────────
+// The /mcp endpoint itself is handled before Hono (see server bootstrap
+// below); these well-known documents live at the origin root where MCP
+// clients look for them.
+
+app.get(
+  "/.well-known/oauth-protected-resource",
+  handleProtectedResourceMetadata,
+);
+app.get(
+  "/.well-known/oauth-protected-resource/mcp",
+  handleProtectedResourceMetadata,
+);
+app.get("/.well-known/oauth-authorization-server", handleOAuthServerMetadata);
+app.get("/api/mcp/activity", handleListMcpActivity);
+app.get("/api/mcp/connections", handleListMcpConnections);
+app.delete("/api/mcp/connections/:clientId", handleRevokeMcpConnection);
+
 // ── Health check ─────────────────────────────────────────────────────────────
 
 app.get("/", (c) => c.json({ status: "ok", service: "rio-tinto-api" }));
 
 // ── Start server ─────────────────────────────────────────────────────────────
 
-serve({ fetch: app.fetch, port: PORT }, () => {
+// The MCP transport speaks Node req/res, so /mcp is branched ahead of
+// the Hono listener; everything else goes to Hono as before.
+const honoListener = getRequestListener(app.fetch);
+const server = createServer((req, res) => {
+  const pathname = new URL(req.url ?? "/", "http://localhost").pathname;
+  if (pathname === "/mcp") {
+    void handleMcpRequest(req, res);
+    return;
+  }
+  honoListener(req, res);
+});
+server.listen(PORT, () => {
   console.log(`API listening on port ${PORT}`);
 });
