@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
+import { McpConnectionsSection } from "../components/McpConnectionsSection";
 import {
   CheckIcon,
   DeviceIcon,
@@ -656,6 +657,9 @@ export function Profile() {
           )}
         </div>
       </section>
+
+      {/* MCP OAuth connections */}
+      <McpConnectionsSection />
 
       {/* Danger zone */}
       <section className="space-y-3">

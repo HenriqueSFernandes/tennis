@@ -46,6 +46,10 @@ import {
   handleOAuthServerMetadata,
   handleProtectedResourceMetadata,
 } from "./features/mcp/index.js";
+import {
+  handleListMcpConnections,
+  handleRevokeMcpConnection,
+} from "./features/mcp/routes.js";
 import { handleGetSchedule } from "./features/schedule/routes";
 import { auth } from "./utils/auth";
 
@@ -95,6 +99,7 @@ app.use("/api/schedule", authMiddleware);
 app.use("/api/favorites/*", authMiddleware);
 app.use("/api/bulk-book", authMiddleware);
 app.use("/api/friends/*", authMiddleware);
+app.use("/api/mcp/*", authMiddleware);
 
 // ── Riotinto Accounts ────────────────────────────────────────────────────────
 
@@ -155,6 +160,8 @@ app.get(
   handleProtectedResourceMetadata,
 );
 app.get("/.well-known/oauth-authorization-server", handleOAuthServerMetadata);
+app.get("/api/mcp/connections", handleListMcpConnections);
+app.delete("/api/mcp/connections/:clientId", handleRevokeMcpConnection);
 
 // ── Health check ─────────────────────────────────────────────────────────────
 
