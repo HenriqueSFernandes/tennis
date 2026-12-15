@@ -24,6 +24,7 @@ model User {
   oauthApplications OauthApplication[]
   oauthAccessTokens OauthAccessToken[]
   oauthConsents     OauthConsent[]
+  mcpToolCalls      McpToolCall[]
 
   @@map("user")
 }
@@ -244,4 +245,20 @@ model OauthConsent {
   @@index([clientId])
   @@index([userId])
   @@map("oauth_consent")
+}
+
+// Audit log for MCP write-tool calls (which client booked/cancelled what, and when).
+model McpToolCall {
+  id        String   @id
+  userId    String   @map("user_id")
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  clientId  String   @map("client_id")
+  tool      String
+  argsJson  String   @map("args_json")
+  success   Boolean
+  error     String?
+  createdAt DateTime @default(now()) @map("created_at")
+
+  @@index([userId])
+  @@map("mcp_tool_calls")
 }

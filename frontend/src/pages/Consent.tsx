@@ -10,6 +10,8 @@ const SCOPE_LABELS: Record<string, string> = {
   "schedule:read": "Ver horários e disponibilidade dos campos",
   "bookings:read": "Ver as tuas reservas atuais",
   "favorites:read": "Ver os teus slots favoritos",
+  "bookings:write": "Reservar e cancelar slots em teu nome",
+  "favorites:write": "Adicionar e remover favoritos",
 };
 
 // The consent endpoint returns the OAuth client's registered redirect

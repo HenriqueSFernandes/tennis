@@ -33,7 +33,13 @@ export const auth = betterAuth({
       oidcConfig: {
         loginPage: `${FRONTEND_URL}/login`,
         consentPage: `${FRONTEND_URL}/consent`,
-        scopes: ["schedule:read", "bookings:read", "favorites:read"],
+        scopes: [
+          "schedule:read",
+          "bookings:read",
+          "favorites:read",
+          "bookings:write",
+          "favorites:write",
+        ],
       },
     }),
   ],

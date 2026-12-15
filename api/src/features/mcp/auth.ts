@@ -23,6 +23,8 @@ export const MCP_SCOPES = [
   "schedule:read",
   "bookings:read",
   "favorites:read",
+  "bookings:write",
+  "favorites:write",
 ] as const;
 
 export async function authenticateMcpRequest(
