@@ -62,6 +62,7 @@ function formatDateTime(iso: string): string {
 export function McpActivitySection() {
   const { activity, isPending, error } = useMcpActivity(50);
   const [clientFilter, setClientFilter] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(10);
 
   const clients = useMemo(() => {
     const byId = new Map<string, string>();
@@ -71,9 +72,16 @@ export function McpActivitySection() {
     return [...byId.entries()].map(([clientId, name]) => ({ clientId, name }));
   }, [activity]);
 
-  const visible = clientFilter
+  const filtered = clientFilter
     ? activity.filter((e) => e.clientId === clientFilter)
     : activity;
+  const visible = filtered.slice(0, visibleCount);
+  const hasMore = filtered.length > visible.length;
+
+  const selectClient = (clientId: string | null) => {
+    setClientFilter(clientId);
+    setVisibleCount(10);
+  };
 
   return (
     <section className="space-y-3">
@@ -87,7 +95,7 @@ export function McpActivitySection() {
         <div className="flex flex-wrap gap-1.5">
           <button
             type="button"
-            onClick={() => setClientFilter(null)}
+            onClick={() => selectClient(null)}
             className={`rounded-sm border px-2 py-1 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors duration-150 ease-snap ${
               clientFilter === null
                 ? "border-ink/40 bg-field text-ink"
@@ -100,7 +108,7 @@ export function McpActivitySection() {
             <button
               key={client.clientId}
               type="button"
-              onClick={() => setClientFilter(client.clientId)}
+              onClick={() => selectClient(client.clientId)}
               className={`rounded-sm border px-2 py-1 font-mono text-[11px] uppercase tracking-[0.06em] transition-colors duration-150 ease-snap ${
                 clientFilter === client.clientId
                   ? "border-ink/40 bg-field text-ink"
@@ -167,6 +175,15 @@ export function McpActivitySection() {
               </div>
             ))}
           </div>
+        )}
+        {hasMore && (
+          <button
+            type="button"
+            onClick={() => setVisibleCount(filtered.length)}
+            className="w-full border-t border-ink/10 px-4 py-3 text-center font-mono text-[11px] uppercase tracking-[0.08em] text-ink/50 transition-colors duration-150 ease-snap hover:text-ink"
+          >
+            Mostrar mais {filtered.length - visible.length}
+          </button>
         )}
       </div>
     </section>
