@@ -89,6 +89,28 @@ app.use(
 // ── Better Auth ──────────────────────────────────────────────────────────────
 
 // Mount Better Auth handler for all auth routes
+// The 1.7 OAuth provider answers authorize requests with a JSON
+// {redirect: true, url} body (SPA-style). MCP clients open the
+// authorize URL as a top-level browser navigation, which would strand
+// the user on raw JSON — convert those responses to real redirects.
+app.get("/api/auth/oauth2/authorize", async (c) => {
+  const res = await auth.handler(c.req.raw);
+  const contentType = res.headers.get("content-type") ?? "";
+  if (contentType.includes("application/json")) {
+    try {
+      const data = (await res.clone().json()) as {
+        redirect?: boolean;
+        url?: string;
+      };
+      if (data.redirect && typeof data.url === "string") {
+        return c.redirect(data.url);
+      }
+    } catch {
+      // Not a redirect payload; fall through to the original response.
+    }
+  }
+  return res;
+});
 app.on(["POST", "GET"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 // ── Protected Routes ─────────────────────────────────────────────────────────

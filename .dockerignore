@@ -1,0 +1,8 @@
+**/node_modules
+api/dist
+frontend/dist
+api/.env*
+frontend/.env*
+data/
+docs/
+.git/
