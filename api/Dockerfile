@@ -1,16 +1,24 @@
+# Build context is the repo root (see release.yml) so the root
+# package-lock.json pins the exact dependency tree. The runtime layout
+# is unchanged: /app/dist, /app/prisma, /app/node_modules.
+
 # ── Build stage ───────────────────────────────────────────────────────────────
 FROM node:22-alpine AS builder
 
 WORKDIR /app
 
-COPY package.json ./
-RUN npm install
+COPY package.json package-lock.json ./
+COPY api/package.json ./api/package.json
+COPY frontend/package.json ./frontend/package.json
+RUN npm ci --workspace=api
 
-COPY tsconfig.json ./
-COPY prisma/ ./prisma/
-COPY src/ ./src/
+COPY api/tsconfig.json ./api/tsconfig.json
+COPY api/tsup.config.ts ./api/tsup.config.ts
+COPY api/prisma ./api/prisma
+COPY api/src ./api/src
 
-RUN npx prisma generate && npm run build
+RUN cd api && npx prisma generate
+RUN npm run build --workspace=api
 
 # ── Runtime stage ─────────────────────────────────────────────────────────────
 FROM node:22-alpine AS runtime
@@ -23,12 +31,13 @@ LABEL org.opencontainers.image.title="tennis-api" \
 
 WORKDIR /app
 
-# Only copy production dependencies
-COPY package.json ./
-RUN npm install --omit=dev
+COPY package.json package-lock.json ./
+COPY api/package.json ./api/package.json
+COPY frontend/package.json ./frontend/package.json
+RUN npm ci --workspace=api --omit=dev
 
-COPY prisma/ ./prisma/
-COPY --from=builder /app/dist ./dist
+COPY api/prisma ./prisma/
+COPY --from=builder /app/api/dist ./dist
 
 VOLUME ["/data"]
 

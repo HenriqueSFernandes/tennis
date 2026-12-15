@@ -1,6 +1,5 @@
 import type { Context } from "hono";
 import { BETTER_AUTH_URL, MCP_RESOURCE_URL } from "../../config/index.js";
-import { MCP_SCOPES } from "./auth.js";
 
 export { handleMcpRequest } from "./server.js";
 
@@ -11,21 +10,29 @@ export { handleMcpRequest } from "./server.js";
 // these handlers expose them at the origin root where generic MCP
 // clients look first.
 
-function originOf(url: string): string {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return url;
-  }
-}
-
+// The 1.7 plugin's own PRM hook only matches requests at the origin
+// root (its path check ignores the /api/auth mount prefix), so it can
+// never fire here. Serve the same document shape ourselves: resource,
+// authorization_servers, bearer methods, resource scopes, DPoP algs.
 export function handleProtectedResourceMetadata(c: Context) {
   return c.json({
     resource: MCP_RESOURCE_URL,
-    authorization_servers: [originOf(BETTER_AUTH_URL)],
-    jwks_uri: `${BETTER_AUTH_URL}/api/auth/mcp/jwks`,
-    scopes_supported: [...MCP_SCOPES],
+    authorization_servers: [`${BETTER_AUTH_URL}/api/auth`],
     bearer_methods_supported: ["header"],
+    scopes_supported: [
+      "schedule:read",
+      "bookings:read",
+      "favorites:read",
+      "bookings:write",
+      "favorites:write",
+    ],
+    dpop_signing_alg_values_supported: [
+      "EdDSA",
+      "ES256",
+      "ES512",
+      "PS256",
+      "RS256",
+    ],
   });
 }
 

@@ -13,7 +13,7 @@ export async function handleListMcpConnections(c: Context) {
   if (!userId) return c.json({ error: "Unauthorized" }, 401);
 
   const consents = await prisma.oauthConsent.findMany({
-    where: { userId, consentGiven: true },
+    where: { userId },
     orderBy: { createdAt: "desc" },
   });
   if (consents.length === 0) return c.json({ connections: [] });
@@ -28,12 +28,12 @@ export async function handleListMcpConnections(c: Context) {
   const clientIds = [...consentByClient.keys()];
 
   const [apps, tokens] = await Promise.all([
-    prisma.oauthApplication.findMany({
+    prisma.oauthClient.findMany({
       where: { clientId: { in: clientIds } },
     }),
     prisma.oauthAccessToken.findMany({
-      where: { userId, clientId: { in: clientIds } },
-      orderBy: { updatedAt: "desc" },
+      where: { userId, clientId: { in: clientIds }, revoked: null },
+      orderBy: { createdAt: "desc" },
     }),
   ]);
 
@@ -53,10 +53,10 @@ export async function handleListMcpConnections(c: Context) {
       clientId,
       name: app?.name ?? clientId,
       icon: app?.icon ?? null,
-      scopes: consent.scopes.split(/[\s,]+/).filter(Boolean),
+      scopes: consent.scopes,
       grantedAt: consent.createdAt.toISOString(),
-      lastUsedAt: token?.updatedAt.toISOString() ?? null,
-      accessTokenExpiresAt: token?.accessTokenExpiresAt.toISOString() ?? null,
+      lastUsedAt: token?.createdAt.toISOString() ?? null,
+      accessTokenExpiresAt: token?.expiresAt.toISOString() ?? null,
     };
   });
 
@@ -92,7 +92,7 @@ export async function handleListMcpActivity(c: Context) {
   const clientIds = [...new Set(rows.map((r) => r.clientId))];
   const apps =
     clientIds.length > 0
-      ? await prisma.oauthApplication.findMany({
+      ? await prisma.oauthClient.findMany({
           where: { clientId: { in: clientIds } },
         })
       : [];

@@ -12,7 +12,7 @@ import { API_BASE_URL } from "../lib/auth";
 function mcpAuthorizeRedirect(): string | null {
   const search = window.location.search;
   if (!new URLSearchParams(search).has("client_id")) return null;
-  return `${API_BASE_URL}/api/auth/mcp/authorize${search}`;
+  return `${API_BASE_URL}/api/auth/oauth2/authorize${search}`;
 }
 
 // One form for both auth routes. It never unmounts between /login and

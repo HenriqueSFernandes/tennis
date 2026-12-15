@@ -1,13 +1,14 @@
-import type { IncomingMessage, ServerResponse } from "node:http";
-import { BETTER_AUTH_URL } from "../../config/index.js";
-import { prisma } from "../../utils/prisma.js";
+import type { IncomingMessage } from "node:http";
+import { requireMcpAuth } from "@better-auth/mcp";
+import { MCP_RESOURCE_URL } from "../../config/index.js";
+import { auth } from "../../utils/auth.js";
 
 // ── MCP auth context ────────────────────────────────────────────────────────
-// Access tokens are opaque strings issued by the Better Auth MCP/OIDC
-// provider plugin and stored in the oauth_access_token table. The plugin
-// schema has no audience column, so tokens are not audience-bound; the
-// only consumer of these tokens is this MCP endpoint, which makes the
-// lookup below sufficient for v1.
+// Bearer JWTs are verified by the @better-auth/mcp plugin (signature
+// against the in-process JWKS signing keys, issuer, audience bound to
+// MCP_RESOURCE_URL, expiry). On failure the plugin's JSON-RPC 401/403
+// Response (with the RFC 9728 WWW-Authenticate header) is returned
+// verbatim; on success its claims become our tool auth context.
 
 export interface McpAuthContext {
   userId: string;
@@ -27,52 +28,71 @@ export const MCP_SCOPES = [
   "favorites:write",
 ] as const;
 
+interface TokenClaims {
+  sub?: string;
+  scope?: string;
+  scp?: string | string[];
+  azp?: string;
+  client_id?: string;
+}
+
+function scopesFromClaims(claims: TokenClaims): string[] {
+  if (typeof claims.scope === "string") {
+    return claims.scope.split(/\s+/).filter(Boolean);
+  }
+  if (Array.isArray(claims.scp)) return claims.scp;
+  if (typeof claims.scp === "string") {
+    return claims.scp.split(/[\s,]+/).filter(Boolean);
+  }
+  return [];
+}
+
 export async function authenticateMcpRequest(
   req: IncomingMessage,
-): Promise<McpAuthContext | null> {
-  const header = req.headers.authorization;
-  if (!header?.startsWith("Bearer ")) return null;
-  const token = header.slice("Bearer ".length).trim();
-  if (!token) return null;
+  rawBody: Buffer,
+): Promise<McpAuthContext | Response> {
+  let claims: TokenClaims | undefined;
+  const guarded = requireMcpAuth(
+    auth,
+    async (_request, payload) => {
+      // SAFETY: payload is the verified JWT claims object from
+      // requireMcpAuth (signature/issuer/audience/expiry already
+      // checked by the plugin); TokenClaims only picks the fields we
+      // read, each accessed defensively below.
+      claims = payload as unknown as TokenClaims;
+      return new Response(null, { status: 204 });
+    },
+    {
+      resource: MCP_RESOURCE_URL,
+      challengeScopes: [...MCP_SCOPES],
+    },
+  );
 
-  const row = await prisma.oauthAccessToken.findUnique({
-    where: { accessToken: token },
+  const headers = new Headers();
+  for (const [name, value] of Object.entries(req.headers)) {
+    if (Array.isArray(value)) {
+      for (const v of value) headers.append(name, v);
+    } else if (value) {
+      headers.set(name, value);
+    }
+  }
+
+  const url = new URL(req.url ?? "/mcp", MCP_RESOURCE_URL);
+  const webReq = new Request(url, {
+    method: req.method ?? "POST",
+    headers,
+    body: rawBody.length > 0 ? new Uint8Array(rawBody) : undefined,
   });
-  if (!row?.userId) return null;
-  if (row.accessTokenExpiresAt.getTime() <= Date.now()) return null;
+  const res = await guarded(webReq);
+  if (!claims?.sub) return res;
 
   return {
-    userId: row.userId,
-    clientId: row.clientId,
-    scopes: row.scopes.split(/[\s,]+/).filter(Boolean),
+    userId: claims.sub,
+    clientId: claims.azp ?? claims.client_id ?? "unknown",
+    scopes: scopesFromClaims(claims),
   };
 }
 
 export function hasScope(ctx: McpAuthContext, scope: string): boolean {
   return ctx.scopes.includes(scope);
-}
-
-function originOf(url: string): string {
-  try {
-    return new URL(url).origin;
-  } catch {
-    return url;
-  }
-}
-
-export function sendMcpUnauthorized(res: ServerResponse): void {
-  const origin = originOf(BETTER_AUTH_URL);
-  res.writeHead(401, {
-    "Content-Type": "application/json",
-    "WWW-Authenticate":
-      `Bearer resource_metadata="${origin}/.well-known/oauth-protected-resource", ` +
-      `scope="${MCP_SCOPES.join(" ")}"`,
-  });
-  res.end(
-    JSON.stringify({
-      jsonrpc: "2.0",
-      id: null,
-      error: { code: -32001, message: "Unauthorized" },
-    }),
-  );
 }

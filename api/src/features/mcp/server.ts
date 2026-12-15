@@ -1,7 +1,7 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { MCP_ENABLED } from "../../config/index.js";
-import { authenticateMcpRequest, sendMcpUnauthorized } from "./auth.js";
+import { authenticateMcpRequest } from "./auth.js";
 import { createMcpServer } from "./tools.js";
 
 // ── MCP HTTP handler ────────────────────────────────────────────────────────
@@ -87,21 +87,28 @@ export async function handleMcpRequest(
     chunks.push(chunk as Buffer);
   }
 
+  const rawBody = Buffer.concat(chunks);
+  const authOrResponse = await authenticateMcpRequest(req, rawBody);
+  if (authOrResponse instanceof Response) {
+    const responseHeaders: Record<string, string> = {};
+    authOrResponse.headers.forEach((value, key) => {
+      responseHeaders[key] = value;
+    });
+    res.writeHead(authOrResponse.status, responseHeaders);
+    res.end(await authOrResponse.text());
+    return;
+  }
+  const auth = authOrResponse;
+
   let parsedBody: unknown;
   try {
-    parsedBody = JSON.parse(Buffer.concat(chunks).toString("utf8"));
+    parsedBody = JSON.parse(rawBody.toString("utf8"));
   } catch {
     sendJson(res, 400, {
       jsonrpc: "2.0",
       id: null,
       error: { code: -32700, message: "Parse error" },
     });
-    return;
-  }
-
-  const auth = await authenticateMcpRequest(req);
-  if (!auth) {
-    sendMcpUnauthorized(res);
     return;
   }
 
