@@ -142,13 +142,7 @@ export function McpConnectionsSection() {
 
   return (
     <section className="space-y-3">
-      <SectionHeading>Ligações IA</SectionHeading>
-
-      <p className="text-[13px] leading-relaxed text-ink/60">
-        Aplicações (assistentes de IA) que autorizaste a ler — e, se concedeste,
-        a reservar — na tua conta, via MCP. Toca numa ligação para veres as
-        permissões.
-      </p>
+      <SectionHeading>Ligações MCP</SectionHeading>
 
       <div className="rounded-md border border-ink/10 bg-cream px-4 py-3.5">
         <p className="font-mono text-[11px] uppercase tracking-[0.08em] text-ink/45">
