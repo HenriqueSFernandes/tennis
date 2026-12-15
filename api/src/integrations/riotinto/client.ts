@@ -509,7 +509,9 @@ export async function getCurrentBooking(
   const date = y && m && d ? `${d}-${m}-${y}` : "";
 
   const turnoIdx = parseInt(raw.turnoreserva, 10);
-  const horaIdx = parseInt(raw.ordemreserva, 10) - 1;
+  // ordemreserva is already the 0-based sub-slot index (same as the
+  // hora used when booking); subtracting 1 reports the previous hour.
+  const horaIdx = parseInt(raw.ordemreserva, 10);
   let time = "";
   for (const dayKey of DAY_KEYS) {
     const rawDay = dados.local[dayKey];
