@@ -28,6 +28,12 @@ jobs:
       - name: Check formatting (api)
         run: npm run format:check --workspace=api
 
+      - name: Generate Prisma client
+        run: cd api && npx prisma generate
+
+      - name: Typecheck (api)
+        run: npm run typecheck --workspace=api
+
   check-frontend:
     runs-on: ubuntu-latest
     steps:

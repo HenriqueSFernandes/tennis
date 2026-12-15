@@ -1,7 +1,8 @@
 import { dash } from "@better-auth/infra";
+import { mcp } from "@better-auth/mcp";
 import { betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { mcp } from "better-auth/plugins";
+import { jwt } from "better-auth/plugins";
 import { FRONTEND_URL, MCP_RESOURCE_URL } from "../config/index.js";
 import { generateUsername } from "./generateUsername.js";
 import { prisma } from "./prisma.js";
@@ -27,20 +28,38 @@ export const auth = betterAuth({
   },
   plugins: [
     dash(),
+    jwt(),
     mcp({
       loginPage: `${FRONTEND_URL}/login`,
+      consentPage: `${FRONTEND_URL}/consent`,
       resource: MCP_RESOURCE_URL,
-      oidcConfig: {
-        loginPage: `${FRONTEND_URL}/login`,
-        consentPage: `${FRONTEND_URL}/consent`,
-        scopes: [
-          "schedule:read",
-          "bookings:read",
-          "favorites:read",
-          "bookings:write",
-          "favorites:write",
-        ],
-      },
+      resources: [
+        {
+          identifier: MCP_RESOURCE_URL,
+          name: "Rio Tinto",
+          allowedScopes: [
+            "schedule:read",
+            "bookings:read",
+            "favorites:read",
+            "bookings:write",
+            "favorites:write",
+          ],
+        },
+      ],
+      scopes: [
+        "openid",
+        "profile",
+        "email",
+        "offline_access",
+        "schedule:read",
+        "bookings:read",
+        "favorites:read",
+        "bookings:write",
+        "favorites:write",
+      ],
+      // MCP clients self-register (no pre-provisioned clients in this app).
+      allowDynamicClientRegistration: true,
+      allowUnauthenticatedClientRegistration: true,
     }),
   ],
   trustedOrigins: [
@@ -49,9 +68,6 @@ export const auth = betterAuth({
     "https://tennis.henriquesf.me",
     "https://api.tennis.henriquesf.me",
   ],
-  experimental: {
-    joins: true,
-  },
   databaseHooks: {
     user: {
       create: {

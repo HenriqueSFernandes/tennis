@@ -34,9 +34,11 @@ function isSafeRedirectUri(uri: string): boolean {
 
 export function Consent() {
   const [params] = useSearchParams();
-  const consentCode = params.get("consent_code");
   const clientId = params.get("client_id") ?? "";
   const scopes = (params.get("scope") ?? "").split(" ").filter(Boolean);
+  // 1.7 consent flow: pass the authorize query string back to the
+  // consent endpoint, which validates its signed ba_* parameters.
+  const oauthQuery = window.location.search.replace(/^\?/, "");
   const [error, setError] = useState("");
   const [isBusy, setIsBusy] = useState(false);
 
@@ -48,13 +50,13 @@ export function Consent() {
         method: "POST",
         credentials: "include",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ accept, consent_code: consentCode }),
+        body: JSON.stringify({ accept, oauth_query: oauthQuery }),
       });
       if (!res.ok) throw new Error(`HTTP ${res.status}`);
-      const data = (await res.json()) as { redirectURI?: string };
-      if (!data.redirectURI || !isSafeRedirectUri(data.redirectURI))
+      const data = (await res.json()) as { redirect?: boolean; url?: string };
+      if (!data.url || !isSafeRedirectUri(data.url))
         throw new Error("Invalid redirect URI");
-      window.location.href = data.redirectURI;
+      window.location.href = data.url;
     } catch {
       setError("Não foi possível concluir o pedido. Tenta outra vez.");
       setIsBusy(false);
@@ -91,7 +93,7 @@ export function Consent() {
           </div>
         )}
 
-        {!consentCode && (
+        {!clientId && (
           <p className="text-rose-400 text-sm mb-4">
             Pedido de consentimento inválido ou expirado. Volta à aplicação e
             tenta ligar outra vez.
@@ -103,7 +105,7 @@ export function Consent() {
         <div className="flex gap-3">
           <button
             type="button"
-            disabled={!consentCode || isBusy}
+            disabled={!clientId || isBusy}
             onClick={() => respond(true)}
             className="flex-1 bg-court hover:bg-court-deep disabled:bg-court/50 disabled:cursor-not-allowed text-cream font-semibold rounded-xl py-3 transition-all duration-200"
           >
@@ -111,7 +113,7 @@ export function Consent() {
           </button>
           <button
             type="button"
-            disabled={!consentCode || isBusy}
+            disabled={!clientId || isBusy}
             onClick={() => respond(false)}
             className="flex-1 border border-ink/25 text-ink hover:bg-ink/5 disabled:cursor-not-allowed font-semibold rounded-xl py-3 transition-all duration-200"
           >
