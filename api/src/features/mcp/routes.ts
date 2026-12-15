@@ -63,6 +63,55 @@ export async function handleListMcpConnections(c: Context) {
   return c.json({ connections });
 }
 
+function parseArgsJson(json: string): Record<string, unknown> {
+  try {
+    const value = JSON.parse(json) as unknown;
+    return typeof value === "object" && value !== null
+      ? (value as Record<string, unknown>)
+      : {};
+  } catch {
+    return {};
+  }
+}
+
+export async function handleListMcpActivity(c: Context) {
+  const userId = getUserIdFromContext(c);
+  if (!userId) return c.json({ error: "Unauthorized" }, 401);
+
+  const limitParam = parseInt(c.req.query("limit") ?? "50", 10);
+  const limit = Number.isFinite(limitParam)
+    ? Math.min(Math.max(limitParam, 1), 100)
+    : 50;
+
+  const rows = await prisma.mcpToolCall.findMany({
+    where: { userId },
+    orderBy: { createdAt: "desc" },
+    take: limit,
+  });
+
+  const clientIds = [...new Set(rows.map((r) => r.clientId))];
+  const apps =
+    clientIds.length > 0
+      ? await prisma.oauthApplication.findMany({
+          where: { clientId: { in: clientIds } },
+        })
+      : [];
+  const nameByClient = new Map(apps.map((a) => [a.clientId, a.name]));
+
+  const activity = rows.map((r) => ({
+    id: r.id,
+    tool: r.tool,
+    clientId: r.clientId,
+    clientName: nameByClient.get(r.clientId) ?? r.clientId,
+    args: parseArgsJson(r.argsJson),
+    success: r.success,
+    error: r.error,
+    createdAt: r.createdAt.toISOString(),
+  }));
+
+  return c.json({ activity });
+}
+
 export async function handleRevokeMcpConnection(c: Context) {
   const userId = getUserIdFromContext(c);
   if (!userId) return c.json({ error: "Unauthorized" }, 401);

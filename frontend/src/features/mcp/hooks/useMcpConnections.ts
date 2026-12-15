@@ -1,6 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAuth } from "../../../AuthContext";
-import { getMcpConnections, revokeMcpConnection } from "../api";
+import { getMcpActivity, getMcpConnections, revokeMcpConnection } from "../api";
 
 // OAuth clients the user has authorised via the MCP consent flow.
 
@@ -31,5 +31,23 @@ export function useMcpConnections() {
     revokingId: revokeMutation.isPending
       ? (revokeMutation.variables ?? null)
       : null,
+  };
+}
+
+export function useMcpActivity(limit = 50) {
+  const { isAuthenticated } = useAuth();
+
+  const query = useQuery({
+    queryKey: ["mcp-activity", limit],
+    queryFn: () => getMcpActivity(limit),
+    enabled: isAuthenticated,
+    staleTime: 30_000,
+    gcTime: 30 * 60_000,
+  });
+
+  return {
+    activity: query.data?.activity ?? [],
+    isPending: query.isPending,
+    error: query.error?.message ?? "",
   };
 }

@@ -47,6 +47,7 @@ import {
   handleProtectedResourceMetadata,
 } from "./features/mcp/index.js";
 import {
+  handleListMcpActivity,
   handleListMcpConnections,
   handleRevokeMcpConnection,
 } from "./features/mcp/routes.js";
@@ -160,6 +161,7 @@ app.get(
   handleProtectedResourceMetadata,
 );
 app.get("/.well-known/oauth-authorization-server", handleOAuthServerMetadata);
+app.get("/api/mcp/activity", handleListMcpActivity);
 app.get("/api/mcp/connections", handleListMcpConnections);
 app.delete("/api/mcp/connections/:clientId", handleRevokeMcpConnection);
 

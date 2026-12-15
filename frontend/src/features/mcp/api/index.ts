@@ -1,2 +1,6 @@
-export type { McpConnection } from "./mcpApi";
-export { getMcpConnections, revokeMcpConnection } from "./mcpApi";
+export type { McpActivityEntry, McpConnection } from "./mcpApi";
+export {
+  getMcpActivity,
+  getMcpConnections,
+  revokeMcpConnection,
+} from "./mcpApi";

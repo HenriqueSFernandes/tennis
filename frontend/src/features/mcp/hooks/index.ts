@@ -1,1 +1,1 @@
-export { useMcpConnections } from "./useMcpConnections";
+export { useMcpActivity, useMcpConnections } from "./useMcpConnections";
