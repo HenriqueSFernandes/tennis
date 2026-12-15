@@ -6,6 +6,16 @@ export const DATA_DIR = process.env["DATA_DIR"] ?? "data";
 
 export const SESSION_TTL_MS = 90 * 60 * 1000;
 
+export const BETTER_AUTH_URL =
+  process.env["BETTER_AUTH_URL"] ?? "http://localhost:3000";
+export const MCP_RESOURCE_URL = `${BETTER_AUTH_URL}/mcp`;
+export const MCP_ENABLED = process.env["MCP_ENABLED"] !== "false";
+export const FRONTEND_URL =
+  process.env["FRONTEND_URL"] ??
+  (BETTER_AUTH_URL.includes("localhost")
+    ? "http://localhost:5173"
+    : "https://tennis.henriquesf.me");
+
 export const ALLOWED_ORIGINS = [
   "https://tennis.henriquesf.me",
   "https://api.tennis.henriquesf.me",

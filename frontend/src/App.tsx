@@ -7,6 +7,7 @@ import { LoadingScreen } from "./components/ui/LoadingScreen";
 import { queryClient } from "./lib/queryClient";
 import { Accounts } from "./pages/Accounts";
 import { AuthForm } from "./pages/AuthForm";
+import { Consent } from "./pages/Consent";
 import { Dashboard } from "./pages/Dashboard";
 import { FriendBookings } from "./pages/FriendBookings";
 import { Friends } from "./pages/Friends";
@@ -77,6 +78,9 @@ function AppRoutes() {
         <Route path="/login" element={<AuthForm />} />
         <Route path="/signup" element={<AuthForm />} />
       </Route>
+
+      {/* OAuth consent for MCP clients (standalone, no auth shell) */}
+      <Route path="/consent" element={<Consent />} />
 
       {/* Protected routes */}
       <Route

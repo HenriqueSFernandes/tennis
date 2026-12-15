@@ -3,6 +3,17 @@ import { Link, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../AuthContext";
 import { AlertIcon, EyeIcon, EyeOffIcon } from "../components/ui";
 import { GoogleMark } from "../components/ui/GoogleMark";
+import { API_BASE_URL } from "../lib/auth";
+
+// When an MCP client sent the user here to sign in, the Better Auth MCP
+// plugin redirects to /login with the original authorize query params.
+// After signing in, send the browser back to the authorize endpoint so
+// the OAuth flow can continue to consent.
+function mcpAuthorizeRedirect(): string | null {
+  const search = window.location.search;
+  if (!new URLSearchParams(search).has("client_id")) return null;
+  return `${API_BASE_URL}/api/auth/mcp/authorize${search}`;
+}
 
 // One form for both auth routes. It never unmounts between /login and
 // /signup: the shared fields (email, password, submit, Google) stay in
@@ -63,7 +74,12 @@ export function AuthForm() {
         setError(mapError(result.error, isSignup));
         setIsLoading(false);
       } else {
-        navigate("/");
+        const redirect = mcpAuthorizeRedirect();
+        if (redirect) {
+          window.location.href = redirect;
+        } else {
+          navigate("/");
+        }
       }
     } else {
       setIsLoading(true);
@@ -72,14 +88,19 @@ export function AuthForm() {
         setError(mapError(result.error, isSignup));
         setIsLoading(false);
       } else {
-        navigate("/");
+        const redirect = mcpAuthorizeRedirect();
+        if (redirect) {
+          window.location.href = redirect;
+        } else {
+          navigate("/");
+        }
       }
     }
   };
 
   const handleGoogle = async () => {
     setError("");
-    await signInWithGoogle();
+    await signInWithGoogle(mcpAuthorizeRedirect() ?? undefined);
   };
 
   const signupLabel = isLoading ? "A criar conta…" : "Criar conta";
